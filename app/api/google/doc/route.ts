@@ -32,8 +32,10 @@ export async function POST(req: NextRequest) {
 
     // Parse with Claude
     const response = await client.messages.create({
-      model: 'claude-sonnet-4-5',
-      max_tokens: 4000,
+      model: 'claude-sonnet-5-5',
+      max_tokens: 8000,
+      // @ts-expect-error -- output_config is newer than this SDK's types
+      output_config: { effort: 'low' },
       system: PARSE_SYSTEM_PROMPT,
       messages: [{
         role: 'user',

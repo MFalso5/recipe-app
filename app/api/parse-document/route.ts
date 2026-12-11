@@ -49,8 +49,10 @@ export async function POST(req: NextRequest) {
     const combined = allTexts.join('\n\n---\n\n').slice(0, 15000)
 
     const response = await client.messages.create({
-      model: 'claude-sonnet-4-5',
-      max_tokens: 4000,
+      model: 'claude-sonnet-5-5',
+      max_tokens: 8000,
+      // @ts-expect-error -- output_config is newer than this SDK's types
+      output_config: { effort: 'low' },
       system: PARSE_SYSTEM_PROMPT,
       messages: [{
         role: 'user',

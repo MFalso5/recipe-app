@@ -80,8 +80,10 @@ export async function POST(req: NextRequest) {
     // ── BATCH MODE ────────────────────────────────────────────────────────────
     if (batchMode) {
       const response = await client.messages.create({
-        model: 'claude-sonnet-4-5',
-        max_tokens: 16000,
+        model: 'claude-sonnet-5-5',
+        max_tokens: 20000,
+        // @ts-expect-error -- output_config is newer than this SDK's types
+        output_config: { effort: 'low' },
         system: PARSE_SYSTEM_PROMPT + BATCH_RULES,
         messages: [{
           role: 'user',
@@ -110,8 +112,10 @@ export async function POST(req: NextRequest) {
       } catch {
         // Repair attempt
         const fixResponse = await client.messages.create({
-          model: 'claude-sonnet-4-5',
-          max_tokens: 8000,
+          model: 'claude-sonnet-5-5',
+          max_tokens: 12000,
+          // @ts-expect-error -- output_config is newer than this SDK's types
+          output_config: { effort: 'low' },
           system: 'You are a JSON repair tool. Fix the following malformed JSON and return only a valid JSON array with no explanation or markdown.',
           messages: [{ role: 'user', content: clean }]
         })
@@ -132,8 +136,10 @@ export async function POST(req: NextRequest) {
       : ''
 
     const response = await client.messages.create({
-      model: 'claude-sonnet-4-5',
-      max_tokens: 4000,
+      model: 'claude-sonnet-5-5',
+      max_tokens: 8000,
+      // @ts-expect-error -- output_config is newer than this SDK's types
+      output_config: { effort: 'low' },
       system: PARSE_SYSTEM_PROMPT,
       messages: [{
         role: 'user',
@@ -157,8 +163,10 @@ export async function POST(req: NextRequest) {
       parsed = JSON.parse(clean)
     } catch {
       const fixResponse = await client.messages.create({
-        model: 'claude-sonnet-4-5',
-        max_tokens: 4000,
+        model: 'claude-sonnet-5-5',
+        max_tokens: 8000,
+        // @ts-expect-error -- output_config is newer than this SDK's types
+        output_config: { effort: 'low' },
         system: 'You are a JSON repair tool. Fix the following malformed JSON and return only valid JSON with no explanation.',
         messages: [{ role: 'user', content: clean }]
       })

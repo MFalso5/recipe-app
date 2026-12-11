@@ -27,8 +27,10 @@ export async function POST(req: NextRequest) {
     }))
 
     const response = await client.messages.create({
-      model: 'claude-sonnet-4-5',
-      max_tokens: 500,
+      model: 'claude-sonnet-5-5',
+      max_tokens: 1000,
+      // @ts-expect-error -- output_config is newer than this SDK's types
+      output_config: { effort: 'low' },
       messages: [{
         role: 'user',
         content: `You are a recipe search assistant. Given a natural language query, return the IDs of matching recipes from this library.
