@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-const PUBLIC_PATHS = ['/api/auth/login', '/login']
+const PUBLIC_PATHS = ['/api/auth/login', '/login', '/api/share-import']
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
