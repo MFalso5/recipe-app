@@ -46,6 +46,31 @@ export function extractJsonLd(html: string): Record<string, unknown> | null {
 }
 
 
+// The recipe's main photo: JSON-LD "image" first, then the og:image share picture
+export function extractHeroImage(html: string, jsonLd: Record<string, unknown> | null, baseUrl: string): string | null {
+  const pick = (v: unknown): string | null => {
+    if (!v) return null
+    if (typeof v === 'string') return v
+    if (Array.isArray(v)) {
+      for (const x of v) { const p = pick(x); if (p) return p }
+      return null
+    }
+    if (typeof v === 'object') {
+      const o = v as Record<string, unknown>
+      return pick(o.url) || pick(o.contentUrl)
+    }
+    return null
+  }
+  let found = jsonLd ? pick(jsonLd.image) : null
+  if (!found) {
+    const og = html.match(/<meta[^>]+property=["']og:image(?::url)?["'][^>]+content=["']([^"']+)["']/i)
+      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::url)?["']/i)
+    found = og?.[1] || null
+  }
+  if (!found) return null
+  try { return new URL(found.replace(/&amp;/g, '&'), baseUrl).toString() } catch { return null }
+}
+
 // Remove tracking parameters from a URL
 export function cleanRecipeUrl(url: string): string {
   try {
@@ -139,6 +164,11 @@ Return ONLY valid JSON — no markdown fences, no explanation.`
   recipe.source_url = cleanUrl
   recipe.source_type = 'website'
   if (!recipe.source && siteName) recipe.source = siteName
+
+  // Photo: don't rely on Claude to copy it. Use the page's own recipe photo.
+  const hero = extractHeroImage(html, jsonLd, cleanUrl)
+  if (!recipe.image_url && hero) recipe.image_url = hero
+  if (hero && !images.includes(hero)) images.unshift(hero)
 
 
   return {
