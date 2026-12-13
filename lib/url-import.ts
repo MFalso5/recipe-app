@@ -93,6 +93,27 @@ export interface ParsedPage {
   has_jsonld: boolean
 }
 
+// Pick the page text to send to Claude. Long blog posts often put the recipe far below
+// a long story, so instead of the first N characters we send the opening plus a large
+// window around the "Ingredients" heading that is followed by the most quantities.
+export function pickRecipeText(text: string): string {
+  const LIMIT = 28000
+  if (text.length <= LIMIT) return text
+  const re = /ingredients/gi
+  let best = -1
+  let bestScore = -1
+  let m
+  while ((m = re.exec(text)) !== null) {
+    const after = text.slice(m.index, m.index + 1500)
+    const score = (after.match(/\d|[¼½¾⅓⅔⅛]|\b(cups?|tablespoons?|teaspoons?|tbsp|tsp|ounces?|oz|pounds?|lbs?|grams?|g)\b/gi) || []).length
+    if (score > bestScore) { bestScore = score; best = m.index }
+  }
+  if (best === -1) return text.slice(0, LIMIT)
+  const start = Math.max(0, best - 2000)
+  if (start <= 4000) return text.slice(0, LIMIT)
+  return text.slice(0, 4000) + ' … ' + text.slice(start, start + LIMIT - 4000)
+}
+
 // Turn a recipe page's HTML into a recipe with Claude
 export async function parseRecipePage(cleanUrl: string, html: string): Promise<ParsedPage> {
   // Extract images from page
@@ -120,7 +141,7 @@ export async function parseRecipePage(cleanUrl: string, html: string): Promise<P
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 8000)
+  const pageText = pickRecipeText(cleanHtml)
 
   // If JSON-LD is present, include it so Claude can use it as a quantity reference
   const jsonLdBlock = jsonLd
@@ -136,7 +157,7 @@ SOURCE NAME: ${siteName || 'extract from page if possible'}
 ${jsonLdBlock}
 
 PAGE TEXT:
-${cleanHtml}
+${pageText}
 
 SCHEMA:
 ${PARSE_SCHEMA}
