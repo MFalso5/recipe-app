@@ -31,7 +31,19 @@ export async function POST(req: NextRequest) {
     const expected = process.env.IMPORT_KEY
     if (!expected) return reply({ ok: false, message: 'Recipe Collector: IMPORT_KEY is not set up in Vercel yet.' }, 500)
 
-    const body = await req.json().catch(() => ({}))
+    // Accept JSON (Chrome button) or a form upload (iPhone Shortcut sends the page as a file)
+    let body: Record<string, unknown> = {}
+    let html = ''
+    const contentType = req.headers.get('content-type') || ''
+    if (contentType.includes('multipart/form-data') || contentType.includes('application/x-www-form-urlencoded')) {
+      const form = await req.formData()
+      const sentHtml = form.get('html')
+      html = typeof sentHtml === 'string' ? sentHtml : (sentHtml ? await sentHtml.text() : '')
+      body = { key: form.get('key'), url: form.get('url') }
+    } else {
+      body = await req.json().catch(() => ({}))
+      html = typeof body.html === 'string' ? body.html : ''
+    }
     const key = req.headers.get('x-import-key') || body.key
     if (key !== expected) return reply({ ok: false, message: 'Recipe Collector: wrong import key.' }, 401)
 
@@ -39,7 +51,6 @@ export async function POST(req: NextRequest) {
     if (!url) return reply({ ok: false, message: 'Recipe Collector: no page link was sent.' }, 400)
     const cleanUrl = cleanRecipeUrl(url)
 
-    let html = typeof body.html === 'string' ? body.html : ''
     if (html.length < 500) {
       // Nothing usable was sent: try downloading it here (works for sites that don't block servers)
       const res = await fetch(cleanUrl, {
