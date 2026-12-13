@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Recipe, MadeItEntry } from '@/lib/types'
 import RecipeCard from '@/components/RecipeCard'
+import ProjectPicker from '@/components/ProjectPicker'
 import Link from 'next/link'
 
 
@@ -21,6 +22,7 @@ export default function RecipePage({ params }: { params: { id: string } }) {
   const [favorited, setFavorited] = useState(false)
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(false)
+  const [showProjects, setShowProjects] = useState(false)
   const saveTimeout = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
@@ -179,11 +181,19 @@ export default function RecipePage({ params }: { params: { id: string } }) {
             </div>
           </details>
           <Link href={'/recipe/' + params.id + '/print'} className="btn btn-ghost btn-sm">🖨 Print</Link>
+          <button className="btn btn-ghost btn-sm" onClick={() => setShowProjects(v => !v)}>🧪 Projects{recipe.project_ids && recipe.project_ids.length ? ' (' + recipe.project_ids.length + ')' : ''}</button>
           <button className="btn btn-ghost btn-sm" onClick={shareRecipe}>🔗 Share</button>
           <Link href={'/recipe/' + params.id + '/edit'} className="btn btn-ghost btn-sm">✏️ Edit</Link>
           <button className="btn btn-danger btn-sm" onClick={deleteRecipe} disabled={deleting}>{deleting ? '...' : '🗑 Delete'}</button>
         </div>
       </div>
+
+      {showProjects && (
+        <div className="no-print" style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: 14, marginBottom: 16 }}>
+          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: .8, textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 8 }}>Recipe projects</div>
+          <ProjectPicker value={recipe.project_ids} onChange={ids => { const updated = { ...recipe, project_ids: ids }; setRecipe(updated); saveRecipe(updated) }} />
+        </div>
+      )}
 
       <RecipeCard
         recipe={recipe}

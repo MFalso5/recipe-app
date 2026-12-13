@@ -1,6 +1,7 @@
 'use client'
 import * as React from 'react'
 import { Recipe, Ingredient, Step, Variation } from '@/lib/types'
+import ProjectPicker from './ProjectPicker'
 
 const TIER1 = ['Pie','Cake','Cookies','Bread','Pasta','Soup','Salad','Appetizer','Side','Main','Sauce','Drink','Breakfast','Snack','Dessert']
 const TIER2 = ['Sweet','Savory']
@@ -302,6 +303,12 @@ export default function RecipeReviewPanel({ recipe, pageImages = [], onChange, o
           <label style={labelStyle}>Page Number</label>
           <input className="input" value={(recipe as Record<string,unknown>).page_number as string || ''} onChange={e => set('page_number', e.target.value || null)} placeholder="e.g. p. 182" />
         </div>
+      </div>
+
+      {/* RECIPE PROJECTS */}
+      <div>
+        <label style={labelStyle}>Recipe projects <span style={{ fontWeight: 400, textTransform: 'none' }}>(optional)</span></label>
+        <ProjectPicker value={(recipe as Record<string, unknown>).project_ids as string[] | undefined} onChange={ids => set('project_ids', ids)} />
       </div>
 
       {/* DIETARY TAGS */}
