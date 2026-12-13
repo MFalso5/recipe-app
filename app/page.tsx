@@ -48,11 +48,17 @@ export default function Home() {
   const [ingredientSearch, setIngredientSearch] = useState('')
   const [activeCollection, setActiveCollection] = useState<CollectionSummary | null>(null)
   const [threshold, setThreshold] = useState(3)
+  const [inboxCount, setInboxCount] = useState(0)
   const filterRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const saved = localStorage.getItem('collection_threshold')
     if (saved) setThreshold(parseInt(saved) || 3)
+  }, [])
+
+  // Recipes sent from the phone / Chrome button waiting for review
+  useEffect(() => {
+    fetch('/api/drafts?count=shared').then(r => r.json()).then(d => setInboxCount(Number(d.count) || 0)).catch(() => {})
   }, [])
 
   // Fast initial load — collections + cookbooks only
@@ -227,6 +233,17 @@ export default function Home() {
       </div>
 
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '24px 20px 80px' }}>
+
+        {/* INBOX — recipes sent from the phone */}
+        {inboxCount > 0 && (
+          <Link href="/import/batch" style={{ textDecoration: 'none', display: 'block', marginBottom: 20 }}>
+            <div style={{ background: 'var(--accent-bg)', border: '1px solid var(--accent)', borderRadius: 12, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span style={{ fontSize: 20 }}>📥</span>
+              <div style={{ flex: 1, fontSize: 14, color: 'var(--ink)' }}><strong>{inboxCount} recipe{inboxCount === 1 ? '' : 's'}</strong> sent to your library — ready to review</div>
+              <span style={{ color: 'var(--accent)', fontWeight: 600, fontSize: 13, whiteSpace: 'nowrap' }}>Review →</span>
+            </div>
+          </Link>
+        )}
 
         {/* SEARCH + FILTER — only shown for All Recipes or inside a collection */}
         {(view === 'all' || !!activeCollection) && (

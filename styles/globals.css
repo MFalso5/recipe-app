@@ -188,3 +188,14 @@ textarea.input { resize: vertical; min-height: 80px; }
 .step-dot.done span { color: var(--muted); }
 .step-line { flex: 1; height: 2px; background: var(--border); min-width: 32px; margin: 0 4px; transition: background .2s; }
 .step-line.done { background: var(--accent); }
+
+
+/* BATCH IMPORT LAYOUT — side by side on desktop, stacked on phone */
+.batch-grid { display: grid; gap: 20px; grid-template-columns: 1fr; }
+.batch-grid > * { min-width: 0; }
+.batch-grid.has-items { grid-template-columns: 360px 1fr; }
+.batch-review-scroll { padding: 20px; max-height: calc(100vh - 220px); overflow-y: auto; }
+@media (max-width: 800px) {
+  .batch-grid.has-items { grid-template-columns: 1fr; }
+  .batch-review-scroll { padding: 14px; max-height: none; overflow-y: visible; }
+}

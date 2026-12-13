@@ -3,13 +3,19 @@ import { neon } from '@neondatabase/serverless'
 
 const sql = neon(process.env.DATABASE_URL!)
 
+export const dynamic = 'force-dynamic'
+
 async function initDraftsTable() {
   await sql`CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, data JSONB NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW())`
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     await initDraftsTable()
+    if (req.nextUrl.searchParams.get('count') === 'shared') {
+      const rows = await sql`SELECT COUNT(*)::int AS n FROM drafts WHERE id LIKE 'shared-%'`
+      return NextResponse.json({ count: rows[0] ? Number(rows[0].n) : 0 })
+    }
     const rows = await sql`SELECT data FROM drafts ORDER BY updated_at DESC`
     return NextResponse.json({ drafts: rows.map((r: Record<string, unknown>) => r.data) })
   } catch (err: unknown) { return NextResponse.json({ error: err instanceof Error ? err.message : 'Error' }, { status: 500 }) }

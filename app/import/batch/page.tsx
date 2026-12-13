@@ -15,6 +15,7 @@ interface BatchItem {
   status: ItemStatus
   recipe: Partial<Recipe> | null
   error: string | null
+  draftId?: string
 }
 
 function statusColor(s: ItemStatus): string {
@@ -46,10 +47,37 @@ function BatchImportPageInner() {
   const [urlInputs, setUrlInputs] = useState<string[]>([''])
   const [showUrls, setShowUrls] = useState(false)
   const [drafts, setDrafts] = useState<{sessionId: string, items: {id: string, recipe: unknown, cookbookTitle: string}[]}[]>([])
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(function() {
+    if (activeId && window.innerWidth < 800 && panelRef.current) {
+      panelRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [activeId])
 
   useEffect(function() {
     fetch('/api/drafts').then(function(r) { return r.json() }).then(function(d) {
-      setDrafts(d.drafts || [])
+      const allDrafts: {sessionId: string, items: {id: string, recipe: unknown, cookbookTitle: string}[]}[] = d.drafts || []
+      setDrafts(allDrafts.filter(function(dr) { return !String(dr.sessionId).startsWith('shared-') }))
+      // Recipes sent from the iPhone Shortcut / Chrome button arrive already parsed
+      const sharedItems: BatchItem[] = []
+      allDrafts.forEach(function(dr) {
+        if (!String(dr.sessionId).startsWith('shared-')) return
+        (dr.items || []).forEach(function(it) {
+          const r = (it.recipe || {}) as Partial<Recipe>
+          sharedItems.push({
+            id: it.id || crypto.randomUUID(),
+            files: [],
+            url: r.source_url || undefined,
+            label: String(r.title || 'Shared recipe'),
+            status: 'review' as ItemStatus,
+            recipe: r,
+            error: null,
+            draftId: dr.sessionId
+          })
+        })
+      })
+      if (sharedItems.length) setItems(function(prev) { return sharedItems.concat(prev) })
     }).catch(function() {})
 
     if (searchParams.get('mode') === 'urls') {
@@ -113,6 +141,11 @@ function BatchImportPageInner() {
   }
 
   const removeItem = function(id: string) {
+    const target = items.find(function(i) { return i.id === id })
+    if (target && target.draftId) {
+      if (!window.confirm('Discard "' + target.label + '"? It will be removed from your inbox.')) return
+      fetch('/api/drafts', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId: target.draftId }) }).catch(function() {})
+    }
     setItems(function(prev) { return prev.filter(function(i) { return i.id !== id }) })
     if (activeId === id) setActiveId(null)
   }
@@ -219,11 +252,15 @@ function BatchImportPageInner() {
     if (!item || !item.recipe) return
     updateItem(id, { status: 'saving' })
     try {
-      await fetch('/api/recipes', {
+      const saveRes = await fetch('/api/recipes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(item.recipe)
       })
+      if (!saveRes.ok) throw new Error('Save failed (' + saveRes.status + ')')
+      if (item.draftId) {
+        await fetch('/api/drafts', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId: item.draftId }) }).catch(function() {})
+      }
       updateItem(id, { status: 'saved' })
       setActiveId(null)
     } catch(err: unknown) {
@@ -249,7 +286,7 @@ function BatchImportPageInner() {
       <div style={{ padding: '24px 0 20px', borderBottom: '1px solid var(--border)', marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 24, fontWeight: 700 }}>Batch Import</h1>
-          <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 3 }}>Upload multiple recipes at once</p>
+          <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 3 }}>Upload multiple recipes at once, or review recipes sent from your phone</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <Link href="/import" className="btn btn-ghost btn-sm">Single import</Link>
@@ -257,7 +294,7 @@ function BatchImportPageInner() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: items.length > 0 ? '360px 1fr' : '1fr', gap: 20 }}>
+      <div className={'batch-grid' + (items.length > 0 ? ' has-items' : '')}>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 
@@ -412,6 +449,7 @@ function BatchImportPageInner() {
                       {item.recipe ? String(item.recipe.title || item.label) : item.label}
                     </div>
                     <div style={{ fontSize: 11, color: statusColor(item.status), marginTop: 1 }}>{statusLabel(item.status)}</div>
+                    {item.draftId && item.status === 'review' && <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 1 }}>Sent to your library — tap to review</div>}
                     {item.error && <div style={{ fontSize: 11, color: 'var(--red)', marginTop: 1 }}>{item.error}</div>}
                   </div>
                   <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
@@ -431,7 +469,7 @@ function BatchImportPageInner() {
 
         {/* RIGHT PANEL */}
         {items.length > 0 && (
-          <div>
+          <div ref={panelRef}>
             {!activeItem || activeItem.status !== 'review' ? (
               <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: '48px 24px', textAlign: 'center' }}>
                 <p style={{ color: 'var(--muted)', fontSize: 15 }}>
@@ -443,7 +481,7 @@ function BatchImportPageInner() {
                 <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border)', background: 'var(--tag)' }}>
                   <div style={{ fontSize: 15, fontWeight: 600 }}>{String(activeItem.recipe ? (activeItem.recipe.title || 'Review Recipe') : 'Review Recipe')}</div>
                 </div>
-                <div style={{ padding: 20, maxHeight: 'calc(100vh - 220px)', overflowY: 'auto' }}>
+                <div className="batch-review-scroll">
                   <RecipeReviewPanel
                     recipe={activeItem.recipe || {}}
                     pageImages={[
