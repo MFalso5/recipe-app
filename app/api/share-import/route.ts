@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, X-Import-Key'
+  'Access-Control-Allow-Headers': 'Content-Type, X-Import-Key, X-Recipe-Url'
 }
 
 function reply(body: Record<string, unknown>, status = 200) {
@@ -40,9 +40,13 @@ export async function POST(req: NextRequest) {
       const sentHtml = form.get('html')
       html = typeof sentHtml === 'string' ? sentHtml : (sentHtml ? await sentHtml.text() : '')
       body = { key: form.get('key'), url: form.get('url') }
-    } else {
+    } else if (contentType.includes('application/json')) {
       body = await req.json().catch(() => ({}))
       html = typeof body.html === 'string' ? body.html : ''
+    } else {
+      // Raw page as the whole body (iPhone Shortcut "Request Body: File"); link comes in a header
+      html = await req.text().catch(() => '')
+      body = { url: req.headers.get('x-recipe-url') || '' }
     }
     const key = req.headers.get('x-import-key') || body.key
     if (key !== expected) return reply({ ok: false, message: 'Recipe Collector: wrong import key.' }, 401)
