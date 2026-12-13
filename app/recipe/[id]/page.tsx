@@ -173,11 +173,12 @@ export default function RecipePage({ params }: { params: { id: string } }) {
           <details style={{ position: 'relative' }}>
             <summary className="btn btn-ghost btn-sm" style={{ cursor: 'pointer', listStyle: 'none' }}>↓ Export</summary>
             <div style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, padding: 6, minWidth: 160, zIndex: 10, boxShadow: '0 8px 24px rgba(0,0,0,.1)' }}>
-              <button onClick={() => window.print()} style={{ display: 'block', width: '100%', padding: '8px 12px', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, textAlign: 'left', fontFamily: 'inherit', borderRadius: 6 }}>🖨 Print / PDF</button>
+              <Link href={'/recipe/' + params.id + '/print'} style={{ display: 'block', width: '100%', padding: '8px 12px', fontSize: 13, textAlign: 'left', borderRadius: 6, color: 'inherit', textDecoration: 'none' }}>🖨 Print / PDF</Link>
               <button onClick={exportText} style={{ display: 'block', width: '100%', padding: '8px 12px', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, textAlign: 'left', fontFamily: 'inherit', borderRadius: 6 }}>📄 Plain Text</button>
               <button onClick={exportJSON} style={{ display: 'block', width: '100%', padding: '8px 12px', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, textAlign: 'left', fontFamily: 'inherit', borderRadius: 6 }}>💾 JSON Backup</button>
             </div>
           </details>
+          <Link href={'/recipe/' + params.id + '/print'} className="btn btn-ghost btn-sm">🖨 Print</Link>
           <button className="btn btn-ghost btn-sm" onClick={shareRecipe}>🔗 Share</button>
           <Link href={'/recipe/' + params.id + '/edit'} className="btn btn-ghost btn-sm">✏️ Edit</Link>
           <button className="btn btn-danger btn-sm" onClick={deleteRecipe} disabled={deleting}>{deleting ? '...' : '🗑 Delete'}</button>
