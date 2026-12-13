@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import ChromeButtonSetup from '@/components/ChromeButtonSetup'
 import { useRouter } from 'next/navigation'
 
 export default function SettingsPage() {
@@ -116,6 +117,9 @@ export default function SettingsPage() {
             </p>
           </div>
         </div>
+
+        {/* DESKTOP CHROME BUTTON */}
+        <ChromeButtonSetup />
 
         {/* CHANGE CREDENTIALS */}
         <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: '24px' }}>
