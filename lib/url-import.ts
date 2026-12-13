@@ -33,10 +33,16 @@ export function extractJsonLd(html: string): Record<string, unknown> | null {
     try {
       const data = JSON.parse(match[1].trim())
       const schemas = Array.isArray(data) ? data : [data]
+      // "@type" can be "Recipe" or a list like ["Recipe", "NewsArticle"]
+      const isRecipe = (s: Record<string, unknown> | null) => {
+        if (!s) return false
+        const t = s['@type']
+        return t === 'Recipe' || (Array.isArray(t) && t.includes('Recipe'))
+      }
       for (const schema of schemas) {
-        if (schema['@type'] === 'Recipe') return schema
-        if (schema['@graph']) {
-          const recipe = schema['@graph'].find((s: Record<string, unknown>) => s['@type'] === 'Recipe')
+        if (isRecipe(schema)) return schema
+        if (Array.isArray(schema['@graph'])) {
+          const recipe = schema['@graph'].find((s: Record<string, unknown>) => isRecipe(s))
           if (recipe) return recipe
         }
       }
