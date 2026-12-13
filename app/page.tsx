@@ -736,6 +736,7 @@ function MoreMenu({ menus, onCreateMenu }: { menus: unknown[], onCreateMenu: () 
             onMouseLeave={e => (e.currentTarget as HTMLDivElement).style.background = 'transparent'}>
             <span>+</span><span>New Menu</span>
           </div>
+          {item('/projects', '🧪', 'Recipe Projects')}
           {item('/meal-prep-list', '🥘', 'Meal Prep')}
           {item('/research', '🔬', 'Research')}
           {item('/saved-articles', '📌', 'Saved Articles')}

@@ -82,6 +82,7 @@ export interface Recipe {
   data_source?: 'jsonld' | 'claude'
   variations: Variation[] | null
   sub_recipes: SubRecipe[] | null
+  project_ids?: string[] | null   // Recipe Projects this recipe belongs to
   created_at: string
   updated_at: string
 }
@@ -213,3 +214,16 @@ export const MAKE_AHEAD_TIMEFRAMES: string[] = [
   '1 hour before',
   'Custom'
 ]
+
+// Recipe Projects (comparing versions of a dish) — see lib/projects.ts
+export type ProjectStatus = 'to-try' | 'testing' | 'narrowed' | 'settled'
+
+export interface RecipeProject {
+  id: string
+  name: string
+  parent_id: string | null      // the project it sits inside (e.g. Christmas Cookies)
+  status: ProjectStatus
+  goal: string | null
+  created_at: string
+  updated_at: string
+}
