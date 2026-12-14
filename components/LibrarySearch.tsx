@@ -13,6 +13,7 @@ interface SearchHit {
   title: string
   source: string | null
   page_number: string | null
+  page_match?: boolean
   favorited: boolean
   made: boolean
   made_count: number
@@ -22,10 +23,14 @@ interface ProjectHit { id: string, name: string, status: string | null, recipe_c
 interface SearchResult {
   query: string
   total: number
+  page_matches: SearchHit[]
   title_matches: SearchHit[]
   other_matches: SearchHit[]
   projects: ProjectHit[]
   corrected: { from: string, to: string }[]
+  synonyms: { typed: string, also: string[] }[]
+  excluded: { label: string, also: string[] }[]
+  needs_include: boolean
   did_you_mean: string | null
   error?: string
 }
@@ -66,7 +71,7 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
         setResult(res.ok ? data : { ...data, error: data.error || 'Search failed' })
         setShowAll({ title: false, other: false })
       } catch {
-        if (id === reqId.current) setResult({ query: term, total: 0, title_matches: [], other_matches: [], projects: [], corrected: [], did_you_mean: null, error: 'Search failed — check your connection.' })
+        if (id === reqId.current) setResult({ query: term, total: 0, page_matches: [], title_matches: [], other_matches: [], projects: [], corrected: [], synonyms: [], excluded: [], needs_include: false, did_you_mean: null, error: 'Search failed — check your connection.' })
       } finally {
         if (id === reqId.current) setLoading(false)
       }
@@ -96,7 +101,7 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
   const clear = () => { setQ(''); setResult(null) }
 
   const shown = result
-  const nothing = shown && !shown.error && shown.total === 0 && shown.projects.length === 0
+  const nothing = shown && !shown.error && !shown.needs_include && shown.total === 0 && shown.projects.length === 0
 
   return (
     <div style={{ marginBottom: active ? 8 : 28 }}>
@@ -119,10 +124,16 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
         )}
       </div>
 
+      {!q && (
+        <div style={{ fontSize: 13, color: 'var(--muted)', margin: '8px 6px 0' }}>
+          Try <em>bouchon tart</em> · <em>buttermilk pecan</em> · <em>cookies -nuts</em> · <em>bouchon 45</em>
+        </div>
+      )}
+
       {active && (
         <div style={{ marginTop: 16 }}>
           <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12, minHeight: 18 }}>
-            {loading && !shown ? 'Searching…' : shown && !shown.error && !nothing ? (
+            {loading && !shown ? 'Searching…' : shown && !shown.error && !nothing && !shown.needs_include ? (
               <>
                 {shown.total} {shown.total === 1 ? 'recipe' : 'recipes'}
                 {shown.corrected.length > 0 && <> · showing results for <strong style={{ color: 'var(--ink)' }}>{shown.corrected.map(c => c.to).join(', ')}</strong></>}
@@ -130,6 +141,21 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
               </>
             ) : null}
           </div>
+
+          {shown && !shown.error && shown.synonyms.length > 0 && (
+            <div className="search-note">Also finding {shown.synonyms.map(s => s.also.join(', ')).join('; ')}</div>
+          )}
+          {shown && !shown.error && shown.excluded.length > 0 && !shown.needs_include && (
+            <div className="search-note search-note-excl">
+              Leaving out {shown.excluded.map(e => e.label + (e.also.length ? ' (' + e.also.join(', ') + '…)' : '')).join(', ')}.
+              <span style={{ display: 'block', marginTop: 2, opacity: .8 }}>Checked against each recipe's ingredient list — always double-check for allergies.</span>
+            </div>
+          )}
+          {shown?.needs_include && (
+            <div style={{ textAlign: 'center', padding: '30px 20px', color: 'var(--muted)', fontSize: 15 }}>
+              Add what you're looking for too — e.g. <strong style={{ color: 'var(--ink)' }}>cookies -{shown.excluded[0]?.label || 'nuts'}</strong>
+            </div>
+          )}
 
           {shown?.error && <div style={{ padding: '14px 16px', borderRadius: 12, background: '#FEF2F2', color: '#991B1B', fontSize: 14 }}>{shown.error}</div>}
 
@@ -145,6 +171,12 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
                 <p style={{ color: 'var(--muted)', fontSize: 14 }}>Every word has to match — try fewer words.</p>
               )}
             </div>
+          )}
+
+          {shown && shown.page_matches.length > 0 && (
+            <Section title="On that page">
+              {shown.page_matches.map(h => <Row key={h.id} h={h} />)}
+            </Section>
           )}
 
           {shown && shown.projects.length > 0 && (
@@ -175,7 +207,7 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
           )}
 
           {shown && shown.other_matches.length > 0 && (
-            <Section title={shown.title_matches.length ? 'Also matching' : 'Matches'}>
+            <Section title={shown.title_matches.length || shown.page_matches.length ? 'Also matching' : 'Matches'}>
               {(showAll.other ? shown.other_matches : shown.other_matches.slice(0, SHOW_FIRST)).map(h => <Row key={h.id} h={h} />)}
               {!showAll.other && shown.other_matches.length > SHOW_FIRST && (
                 <MoreButton n={shown.other_matches.length - SHOW_FIRST} onClick={() => setShowAll(s => ({ ...s, other: true }))} />
@@ -183,9 +215,9 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
             </Section>
           )}
 
-          {shown && shown.total > shown.title_matches.length + shown.other_matches.length && (
+          {shown && shown.total > shown.page_matches.length + shown.title_matches.length + shown.other_matches.length && (
             <p style={{ fontSize: 13, color: 'var(--muted)', textAlign: 'center', marginTop: 8 }}>
-              Showing the best {shown.title_matches.length + shown.other_matches.length} — add another word to narrow it down.
+              Showing the best {shown.page_matches.length + shown.title_matches.length + shown.other_matches.length} — add another word to narrow it down.
             </p>
           )}
         </div>
