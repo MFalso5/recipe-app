@@ -35,6 +35,9 @@ interface SearchResult {
   error?: string
 }
 
+interface AskPick { id: string, title: string, source: string | null, page_number: string | null, favorited: boolean, made: boolean, why: string }
+interface AskState { forQ: string, loading: boolean, answer: string, picks: AskPick[], error: string | null }
+
 const SHOW_FIRST = 30
 const scrollKey = (q: string) => 'rc-search-scroll:' + q
 
@@ -46,6 +49,39 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
   const reqId = useRef(0)
   const restored = useRef(false)
   const active = q.trim().length >= 2
+  const [focused, setFocused] = useState(false)
+  const [prefs, setPrefs] = useState<{ recent: string[], saved: string[] }>({ recent: [], saved: [] })
+  const [ask, setAsk] = useState<AskState | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // Recent and saved searches (shared between phone and desktop)
+  useEffect(() => {
+    fetch('/api/search/prefs').then(r => r.json()).then(d => setPrefs({ recent: d.recent || [], saved: d.saved || [] })).catch(() => {})
+  }, [])
+  const prefsAction = (action: string, term?: string) => {
+    fetch('/api/search/prefs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, q: term }) })
+      .then(r => r.json()).then(d => { if (d.recent) setPrefs({ recent: d.recent, saved: d.saved || [] }) }).catch(() => {})
+  }
+  const remember = () => { const t = q.trim(); if (t.length >= 2) prefsAction('recent', t) }
+  const isSaved = prefs.saved.some(x => x.toLowerCase() === q.trim().toLowerCase())
+  const run = (term: string) => { setQ(term); setFocused(false); inputRef.current?.blur(); prefsAction('recent', term) }
+
+  // Ask Claude about the library (plain-English question)
+  const askClaude = async () => {
+    const question = q.trim()
+    if (question.length < 2) return
+    remember()
+    setAsk({ forQ: question, loading: true, answer: '', picks: [], error: null })
+    try {
+      const res = await fetch('/api/search/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }) })
+      const d = await res.json()
+      setAsk({ forQ: question, loading: false, answer: d.answer || '', picks: d.picks || [], error: res.ok ? null : (d.error || 'Claude could not answer') })
+    } catch {
+      setAsk({ forQ: question, loading: false, answer: '', picks: [], error: 'Claude could not answer — check your connection.' })
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const askShown = ask && ask.forQ === q.trim() ? ask : null
 
   // Start from the address bar (?q=) — e.g. after pressing Back from a recipe
   useEffect(() => {
@@ -115,8 +151,11 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
           className="input library-search-input"
           placeholder="Search your recipes"
           value={q}
+          ref={inputRef}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onChange={e => setQ(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Escape') clear(); if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+          onKeyDown={e => { if (e.key === 'Escape') clear(); if (e.key === 'Enter') { remember(); (e.target as HTMLInputElement).blur() } }}
           style={{ paddingLeft: 52, paddingRight: q ? 48 : 18, height: 58, fontSize: 18, borderRadius: 16, border: '1px solid var(--border)', boxShadow: '0 1px 6px rgba(15,23,42,.06)' }}
         />
         {q && (
@@ -124,10 +163,37 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
         )}
       </div>
 
-      {!q && (
-        <div style={{ fontSize: 13, color: 'var(--muted)', margin: '8px 6px 0' }}>
-          Try <em>bouchon tart</em> · <em>buttermilk pecan</em> · <em>cookies -nuts</em> · <em>bouchon 45</em>
+      {/* Recent searches — shown when the empty search bar is tapped */}
+      {focused && !q && prefs.recent.length > 0 && (
+        <div style={{ marginTop: 8, background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden' }}>
+          <div style={{ display: 'flex', alignItems: 'center', padding: '10px 16px 4px' }}>
+            <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--muted)', flex: 1 }}>Recent searches</span>
+            <button onMouseDown={e => e.preventDefault()} onClick={() => prefsAction('clear-recent')} style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>Clear</button>
+          </div>
+          {prefs.recent.map(r => (
+            <div key={r} style={{ display: 'flex', alignItems: 'center' }}>
+              <button onMouseDown={e => e.preventDefault()} onClick={() => run(r)} className="search-recent">
+                <span style={{ opacity: .45 }}>🕘</span> {r}
+              </button>
+              <button onMouseDown={e => e.preventDefault()} onClick={() => prefsAction('forget', r)} aria-label={'Remove ' + r} style={{ background: 'none', border: 'none', color: 'var(--muted)', fontSize: 14, padding: '10px 16px', cursor: 'pointer' }}>✕</button>
+            </div>
+          ))}
         </div>
+      )}
+
+      {/* Saved searches — one tap to run */}
+      {!active && !(focused && prefs.recent.length > 0 && !q) && (
+        prefs.saved.length > 0 ? (
+          <div className="search-chips">
+            {prefs.saved.map(sv => (
+              <button key={sv} onClick={() => run(sv)} className="search-chip">★ {sv}</button>
+            ))}
+          </div>
+        ) : !q ? (
+          <div style={{ fontSize: 13, color: 'var(--muted)', margin: '8px 6px 0' }}>
+            Try <em>bouchon tart</em> · <em>buttermilk pecan</em> · <em>cookies -nuts</em> · <em>bouchon 45</em>
+          </div>
+        ) : null
       )}
 
       {active && (
@@ -138,9 +204,32 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
                 {shown.total} {shown.total === 1 ? 'recipe' : 'recipes'}
                 {shown.corrected.length > 0 && <> · showing results for <strong style={{ color: 'var(--ink)' }}>{shown.corrected.map(c => c.to).join(', ')}</strong></>}
                 {loading && ' · searching…'}
+                <button onClick={() => prefsAction(isSaved ? 'unsave' : 'save', q.trim())} className="search-save">
+                  {isSaved ? '★ Saved' : '☆ Save search'}
+                </button>
               </>
             ) : null}
           </div>
+
+          {/* Claude's picks */}
+          {askShown && (
+            <div style={{ marginBottom: 22 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: '#7C3AED', margin: '0 4px 8px' }}>✨ Claude's suggestions</div>
+              <div style={{ background: '#FAF5FF', border: '1px solid #E9D5FF', borderRadius: 14, overflow: 'hidden' }}>
+                {askShown.loading && <div style={{ padding: '16px', fontSize: 14, color: '#6B21A8' }}>Claude is looking through your recipes… (this can take up to a minute)</div>}
+                {askShown.error && <div style={{ padding: '16px', fontSize: 14, color: '#991B1B' }}>{askShown.error}</div>}
+                {!askShown.loading && !askShown.error && (
+                  <>
+                    {askShown.answer && <div style={{ padding: '14px 16px', fontSize: 14, color: '#4C1D95', lineHeight: 1.5 }}>{askShown.answer}</div>}
+                    {askShown.picks.map(pk => (
+                      <Row key={pk.id} onOpen={remember} h={{ id: pk.id, title: pk.title, source: pk.source, page_number: pk.page_number, favorited: pk.favorited, made: pk.made, made_count: 0, why: [pk.why] }} />
+                    ))}
+                    <div style={{ padding: '8px 16px 12px', fontSize: 12, color: '#7C3AED' }}>Claude's picks from your library — its reasons are suggestions; your recipes are unchanged.</div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
 
           {shown && !shown.error && shown.synonyms.length > 0 && (
             <div className="search-note">Also finding {shown.synonyms.map(s => s.also.join(', ')).join('; ')}</div>
@@ -167,15 +256,15 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
                   <button onClick={() => setQ(shown!.did_you_mean!)} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--accent)', fontWeight: 600, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline' }}>{shown!.did_you_mean}</button>?
                 </p>
               )}
-              {!shown!.did_you_mean && q.trim().split(/\s+/).length > 1 && (
-                <p style={{ color: 'var(--muted)', fontSize: 14 }}>Every word has to match — try fewer words.</p>
+              {!shown!.did_you_mean && q.trim().split(/\s+/).length > 1 && !askShown && (
+                <p style={{ color: 'var(--muted)', fontSize: 14 }}>Every word has to match — try fewer words, or ask Claude.</p>
               )}
             </div>
           )}
 
           {shown && shown.page_matches.length > 0 && (
             <Section title="On that page">
-              {shown.page_matches.map(h => <Row key={h.id} h={h} />)}
+              {shown.page_matches.map(h => <Row key={h.id} h={h} onOpen={remember} />)}
             </Section>
           )}
 
@@ -184,7 +273,7 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
               {shown.projects.map(p => {
                 const st = STATUS_INFO[(p.status as ProjectStatus) || 'to-try'] || STATUS_INFO['to-try']
                 return (
-                  <Link key={p.id} href={'/projects/' + p.id} className="search-row">
+                  <Link key={p.id} href={'/projects/' + p.id} className="search-row" onClick={remember}>
                     <span style={{ fontSize: 18 }}>🧪</span>
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <span className="search-row-title">{p.name}</span>
@@ -199,7 +288,7 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
 
           {shown && shown.title_matches.length > 0 && (
             <Section title="Title matches">
-              {(showAll.title ? shown.title_matches : shown.title_matches.slice(0, SHOW_FIRST)).map(h => <Row key={h.id} h={h} />)}
+              {(showAll.title ? shown.title_matches : shown.title_matches.slice(0, SHOW_FIRST)).map(h => <Row key={h.id} h={h} onOpen={remember} />)}
               {!showAll.title && shown.title_matches.length > SHOW_FIRST && (
                 <MoreButton n={shown.title_matches.length - SHOW_FIRST} onClick={() => setShowAll(s => ({ ...s, title: true }))} />
               )}
@@ -208,7 +297,7 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
 
           {shown && shown.other_matches.length > 0 && (
             <Section title={shown.title_matches.length || shown.page_matches.length ? 'Also matching' : 'Matches'}>
-              {(showAll.other ? shown.other_matches : shown.other_matches.slice(0, SHOW_FIRST)).map(h => <Row key={h.id} h={h} />)}
+              {(showAll.other ? shown.other_matches : shown.other_matches.slice(0, SHOW_FIRST)).map(h => <Row key={h.id} h={h} onOpen={remember} />)}
               {!showAll.other && shown.other_matches.length > SHOW_FIRST && (
                 <MoreButton n={shown.other_matches.length - SHOW_FIRST} onClick={() => setShowAll(s => ({ ...s, other: true }))} />
               )}
@@ -219,6 +308,13 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
             <p style={{ fontSize: 13, color: 'var(--muted)', textAlign: 'center', marginTop: 8 }}>
               Showing the best {shown.page_matches.length + shown.title_matches.length + shown.other_matches.length} — add another word to narrow it down.
             </p>
+          )}
+
+          {shown && !shown.error && !shown.needs_include && !askShown && (
+            <button onClick={askClaude} className="search-ask">
+              ✨ Ask Claude: “{q.trim()}”
+              <span style={{ display: 'block', fontSize: 12, fontWeight: 400, opacity: .8, marginTop: 2 }}>For questions like “something with leftover egg whites” or “an easy dessert for 12”</span>
+            </button>
           )}
         </div>
       )}
@@ -235,10 +331,10 @@ function Section({ title, children }: { title: string, children: React.ReactNode
   )
 }
 
-function Row({ h }: { h: SearchHit }) {
+function Row({ h, onOpen }: { h: SearchHit, onOpen?: () => void }) {
   const src = [h.source, h.page_number ? 'p. ' + h.page_number : null].filter(Boolean).join(' · ')
   return (
-    <Link href={'/recipe/' + h.id} className="search-row">
+    <Link href={'/recipe/' + h.id} className="search-row" onClick={onOpen}>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span className="search-row-title">{h.title}</span>
         {src && <span className="search-row-sub">{src}</span>}

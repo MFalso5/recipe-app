@@ -210,3 +210,11 @@ textarea.input { resize: vertical; min-height: 80px; }
 .search-row-why { display: block; font-size: 13px; color: var(--accent); margin-top: 2px; }
 .search-note { font-size: 13px; color: var(--muted); background: var(--tag); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
 .search-note-excl { background: #FFF7ED; color: #9A3412; }
+.search-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 2px 0; }
+.search-chip { padding: 7px 13px; border-radius: 50px; border: 1px solid var(--border); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; }
+.search-chip:hover { background: var(--tag); }
+.search-recent { flex: 1; text-align: left; background: none; border: none; padding: 10px 16px; font-size: 15px; color: var(--ink); cursor: pointer; font-family: inherit; display: flex; gap: 10px; align-items: center; }
+.search-recent:hover { background: var(--tag); }
+.search-save { margin-left: 10px; background: none; border: none; padding: 0; color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.search-ask { width: 100%; text-align: left; margin: 4px 0 16px; padding: 14px 16px; border-radius: 14px; border: 1px dashed #C4B5FD; background: #FAF5FF; color: #6B21A8; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.search-ask:hover { background: #F3E8FF; }
