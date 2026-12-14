@@ -279,7 +279,7 @@ export default function RecipeCard({ recipe: r, onToggleMade, onUpdateLog, onUpd
                     </div>
                   )}
                   {!printMode && (
-                    <div style={{ paddingLeft: 66, marginBottom: 2 }}>
+                    <div style={{ paddingLeft: 82, marginBottom: 2 }}>
                       {editingIngNote === `${gi}-${ii}` ? (
                         <input style={{ width: '100%', background: 'var(--tip)', border: '1px solid var(--tip-border)', borderRadius: 6, padding: '4px 8px', fontFamily: 'inherit', fontSize: 12, color: 'var(--tip-text)', outline: 'none' }}
                           placeholder="Add a note..." defaultValue={ing.note || ''} autoFocus
@@ -315,12 +315,12 @@ export default function RecipeCard({ recipe: r, onToggleMade, onUpdateLog, onUpd
                   </div>
                   {/* STEP PHOTO */}
                   {s.photo_url && (
-                    <div style={{ paddingLeft: 40, marginBottom: 8 }}>
+                    <div style={{ paddingLeft: 78, marginBottom: 8 }}>
                       <img src={s.photo_url} alt="" style={{ width: '100%', maxWidth: 240, borderRadius: 8, objectFit: 'cover' }} />
                     </div>
                   )}
                   {!printMode && !s.photo_url && (
-                    <div style={{ paddingLeft: 40, marginBottom: 4 }}>
+                    <div style={{ paddingLeft: 78, marginBottom: 4 }}>
                       <label style={{ fontSize: 11, color: 'var(--muted)', cursor: 'pointer', opacity: .5, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         📷 <span>add photo</span>
                         <input type="file" accept="image/*" style={{ display: 'none' }} onChange={async e => {
@@ -337,7 +337,7 @@ export default function RecipeCard({ recipe: r, onToggleMade, onUpdateLog, onUpd
                   )}
                   {/* STEP NOTE */}
                   {!printMode && (
-                    <div style={{ paddingLeft: 40, marginBottom: 4 }}>
+                    <div style={{ paddingLeft: 78, marginBottom: 4 }}>
                       {editingStepNote === `${gi}-${si}` ? (
                         <input style={{ width: '100%', background: 'var(--tip)', border: '1px solid var(--tip-border)', borderRadius: 6, padding: '4px 8px', fontFamily: 'inherit', fontSize: 12, color: 'var(--tip-text)', outline: 'none' }}
                           placeholder="Add a note..." defaultValue={s.note || ''} autoFocus
