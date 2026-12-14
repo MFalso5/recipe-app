@@ -140,9 +140,9 @@ textarea.input { resize: vertical; min-height: 80px; }
   padding: 10px 24px; display: flex; gap: 10px; font-size: 13px;
   color: var(--muted); border-top: 0.5px solid var(--border);
 }
-.rc-body { display: grid; grid-template-columns: 1fr 1.4fr; }
-.rc-ings { padding: 20px 20px 20px 24px; border-top: 0.5px solid var(--border); border-right: 0.5px solid var(--border); }
-.rc-steps { padding: 20px 24px 20px 20px; border-top: 0.5px solid var(--border); }
+.rc-body { display: grid; grid-template-columns: 1fr; }
+.rc-ings { padding: 20px 24px; border-top: 0.5px solid var(--border); }
+.rc-steps { padding: 20px 24px; border-top: 0.5px solid var(--border); }
 .col-lbl { font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
 .ing-group { margin-bottom: 12px; }
 .grp-lbl { font-size: 11px; font-weight: 500; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
