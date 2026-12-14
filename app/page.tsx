@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useCallback } from 'react'
 import { Recipe, Menu, Cookbook, DIETARY_TAGS } from '@/lib/types'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import LibrarySearch from '@/components/LibrarySearch'
 
 type ViewMode = 'all' | 'collections'
 
@@ -49,6 +50,7 @@ export default function Home() {
   const [activeCollection, setActiveCollection] = useState<CollectionSummary | null>(null)
   const [threshold, setThreshold] = useState(3)
   const [inboxCount, setInboxCount] = useState(0)
+  const [searchActive, setSearchActive] = useState(false)
   const filterRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -378,7 +380,10 @@ export default function Home() {
           </div>
         )}
 
-        {summariesLoading ? (
+        {/* LIBRARY SEARCH — the main way to find a recipe */}
+        {view === 'collections' && !activeCollection && <LibrarySearch onActiveChange={setSearchActive} />}
+
+        {summariesLoading && !searchActive ? (
           <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}><div className="spinner" /></div>
         ) : (
           <>
@@ -415,7 +420,7 @@ export default function Home() {
             )}
 
             {/* ── COLLECTIONS ── */}
-            {view === 'collections' && !activeCollection && (
+            {view === 'collections' && !activeCollection && !searchActive && (
               collectionSummaries.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '60px 20px' }}>
                   <p style={{ color: 'var(--muted)', fontSize: 15 }}>Collections are created automatically from recipe sources.</p>
