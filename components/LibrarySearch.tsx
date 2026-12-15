@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { STATUS_INFO } from '@/lib/project-ui'
 import { ProjectStatus } from '@/lib/types'
+import { pageLabel } from '@/lib/page-label'
 
 // Big search bar for the home page. Searches the whole library on the server as you type.
 // The search is kept in the page address (/?q=pie) so Back / swipe-back returns to the same results.
@@ -332,7 +333,7 @@ function Section({ title, children }: { title: string, children: React.ReactNode
 }
 
 function Row({ h, onOpen }: { h: SearchHit, onOpen?: () => void }) {
-  const src = [h.source, h.page_number ? 'p. ' + h.page_number : null].filter(Boolean).join(' · ')
+  const src = [h.source, pageLabel(h.page_number)].filter(Boolean).join(' · ')
   return (
     <Link href={'/recipe/' + h.id} className="search-row" onClick={onOpen}>
       <span style={{ flex: 1, minWidth: 0 }}>

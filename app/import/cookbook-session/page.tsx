@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Recipe, Cookbook } from '@/lib/types'
 import RecipeReviewPanel from '@/components/RecipeReviewPanel'
+import { pageLabel } from '@/lib/page-label'
 import {
   useSession, loadLastSession, otherSessions, startNewSession, openSession, deleteSession, openDraft, isBusy,
   QueueItem, StagedPage, SessionSummary, DraftItem
@@ -692,7 +693,7 @@ function CookbookSessionPageInner() {
                           {item.error ? item.error : statusLabel(item.status)}
                         </div>
                         {item.recipe?.page_number && (
-                          <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 1 }}>p. {item.recipe.page_number}</div>
+                          <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 1 }}>{pageLabel(item.recipe.page_number)}</div>
                         )}
                       </div>
                       <div style={{ flexShrink: 0 }}>
