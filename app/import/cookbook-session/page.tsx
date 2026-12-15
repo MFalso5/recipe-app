@@ -5,50 +5,35 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Recipe, Cookbook } from '@/lib/types'
 import RecipeReviewPanel from '@/components/RecipeReviewPanel'
-
-interface QueueItem {
-  id: string
-  files: File[]
-  previews: string[]
-  status: 'pending' | 'parsing' | 'review' | 'saving' | 'saved' | 'error'
-  recipe: Partial<Recipe> | null
-  error: string | null
-  selected: boolean
-}
-
-interface StagedPage {
-  id: string
-  file: File
-  preview: string
-}
-
-interface StagedGroup {
-  id: string
-  pages: StagedPage[]
-  status: 'pending' | 'parsing' | 'error'
-  error: string | null
-}
+import {
+  useSession, loadLastSession, otherSessions, startNewSession, openSession, deleteSession, openDraft, isBusy,
+  QueueItem, StagedPage, SessionSummary, DraftItem
+} from '@/lib/cookbook-session-store'
 
 function CookbookSessionPageInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const [step, setStep] = useState<'setup' | 'import' | 'done'>('setup')
+  // Kept outside the page and on the device — see lib/cookbook-session-store.ts
+  const [loaded] = useSession('loaded')
+  const [saveStatus] = useSession('saveStatus')
+  const [step, setStep] = useSession('step')
+  const [unfinished, setUnfinished] = useState<SessionSummary[]>([])
 
   const [existingCookbooks, setExistingCookbooks] = useState<Cookbook[]>([])
   const [matchedCookbook, setMatchedCookbook] = useState<Cookbook | null>(null)
   const [showCookbookDropdown, setShowCookbookDropdown] = useState(false)
-  const [title, setTitle] = useState('')
-  const [author, setAuthor] = useState('')
-  const [pubYear, setPubYear] = useState('')
+  const [title, setTitle] = useSession('title')
+  const [author, setAuthor] = useSession('author')
+  const [pubYear, setPubYear] = useSession('pubYear')
 
-  const [stagedPages, setStagedPages] = useState<StagedPage[]>([])
-  const [selectedPageIds, setSelectedPageIds] = useState<string[]>([])
-  const [stagedGroups, setStagedGroups] = useState<StagedGroup[]>([])
+  const [stagedPages, setStagedPages] = useSession('stagedPages')
+  const [selectedPageIds, setSelectedPageIds] = useSession('selectedPageIds')
+  const [stagedGroups, setStagedGroups] = useSession('stagedGroups')
 
-  const [queue, setQueue] = useState<QueueItem[]>([])
-  const [activeId, setActiveId] = useState<string | null>(null)
-  const [sessionId] = useState(() => 'session-' + Date.now())
+  const [queue, setQueue] = useSession('queue')
+  const [activeId, setActiveId] = useSession('activeId')
+  const [sessionId] = useSession('sessionId')
   const [draftSaved, setDraftSaved] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -69,35 +54,61 @@ function CookbookSessionPageInner() {
     }
   }, [title, existingCookbooks])
 
+  // Bring back the unfinished session, then open a library draft if one was asked for
   useEffect(() => {
     const draftId = searchParams.get('draft')
-    if (!draftId) return
-    fetch('/api/drafts')
-      .then(r => r.json())
-      .then(d => {
-        const allDrafts = d.drafts || []
-        const draft = allDrafts.find((dr: Record<string, unknown>) => String(dr.sessionId) === draftId)
-        if (!draft) return
-        const draftItems = (draft as Record<string, unknown>).items as { id: string, recipe: Record<string, unknown>, cookbookTitle: string }[]
-        if (!draftItems || !draftItems.length) return
-        const cbTitle = draftItems[0].cookbookTitle || ''
-        setTitle(cbTitle)
-        const restoredQueue = draftItems.map((di) => ({
-          id: di.id, files: [] as File[], previews: [] as string[],
-          status: 'review' as const, recipe: di.recipe as Partial<Recipe>,
-          error: null, selected: false
-        }))
-        setQueue(restoredQueue)
-        setStep('import')
-        if (restoredQueue.length > 0) setActiveId(restoredQueue[0].id)
-        fetch('/api/drafts', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sessionId: draftId })
-        })
-      })
-      .catch(err => console.error('Draft load error:', err))
-  }, [searchParams])
+    let cancelled = false
+    const run = async () => {
+      await loadLastSession()
+      if (!draftId || cancelled) return
+      if (isBusy()) {
+        alert('A page is still being read. Open the draft again once it finishes — nothing has been lost.')
+        router.replace('/import/cookbook-session')
+        return
+      }
+      const d = await fetch('/api/drafts').then(r => r.json())
+      if (cancelled) return
+      const draft = (d.drafts || []).find((dr: Record<string, unknown>) => String(dr.sessionId) === draftId)
+      const items = (draft?.items || []) as DraftItem[]
+      if (items.length) {
+        // Only remove the library's copy once it is safely on this device
+        if (await openDraft(draftId, items)) {
+          await fetch('/api/drafts', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId: draftId })
+          })
+        }
+      }
+      router.replace('/import/cookbook-session')
+    }
+    run().catch(err => console.error('Draft load error:', err))
+    return () => { cancelled = true }
+  }, [searchParams, router])
+
+  useEffect(() => {
+    if (loaded && step === 'setup') otherSessions().then(setUnfinished)
+  }, [loaded, step, sessionId])
+
+  const switchCookbook = async () => {
+    if (isBusy()) { alert('A page is still being read or saved. Try again when it finishes.'); return }
+    if (!(await startNewSession())) alert('This session could not be saved on this device, so it was left open. Parse and save its recipes first.')
+  }
+
+  const continueSession = async (id: string) => {
+    if (!(await openSession(id))) alert('That session could not be opened. Please try again.')
+  }
+
+  const discardSession = async (s: SessionSummary) => {
+    if (!confirm('Delete the unfinished session for "' + s.title + '"? Its photos and unsaved recipes will be gone.')) return
+    await deleteSession(s.id)
+    setUnfinished(await otherSessions())
+  }
+
+  const removeItem = (item: QueueItem) => {
+    if (!confirm('Remove "' + (item.recipe?.title || 'this page') + '" from this session? It has not been saved to your library.')) return
+    setQueue(prev => prev.filter(i => i.id !== item.id))
+  }
 
   const cookbookTitle = title
   const cookbookAuthor = author
@@ -206,8 +217,7 @@ function CookbookSessionPageInner() {
 
     const placeholderId = crypto.randomUUID()
     setQueue(prev => [...prev, {
-      id: placeholderId, files: pages.map(p => p.file), previews: pages.map(p => p.preview),
-      status: 'parsing', recipe: null, error: null, selected: false
+      id: placeholderId, pages, status: 'parsing', recipe: null, error: null
     }])
 
     try {
@@ -224,7 +234,6 @@ function CookbookSessionPageInner() {
 
       const recipes: unknown[] = Array.isArray(data.recipes) ? data.recipes : [data.recipes || data.recipe]
 
-      setQueue(prev => prev.filter(i => i.id !== placeholderId))
       if (groupId) setStagedGroups(prev => prev.filter(g => g.id !== groupId))
 
       const newItems: QueueItem[] = recipes.map((r: unknown) => {
@@ -241,12 +250,11 @@ function CookbookSessionPageInner() {
           created_at: new Date().toISOString(), updated_at: new Date().toISOString()
         }
         return {
-          id: crypto.randomUUID(), files: pages.map(p => p.file), previews: pages.map(p => p.preview),
-          status: 'review' as const, recipe, error: null, selected: false
+          id: crypto.randomUUID(), pages, status: 'review' as const, recipe, error: null
         }
       })
 
-      setQueue(prev => [...prev, ...newItems])
+      setQueue(prev => [...prev.filter(i => i.id !== placeholderId), ...newItems])
       if (newItems.length > 0) setActiveId(newItems[0].id)
 
     } catch (e: unknown) {
@@ -257,13 +265,13 @@ function CookbookSessionPageInner() {
   }
 
   const retryItem = async (item: QueueItem) => {
-    if (!item.files.length) return
+    if (!item.pages.length) return
     const update = (id: string, patch: Partial<QueueItem>) =>
       setQueue(prev => prev.map(i => i.id === id ? { ...i, ...patch } : i))
     update(item.id, { status: 'parsing', error: null })
     try {
       const fd = new FormData()
-      const converted = await Promise.all(item.files.map((f, i) => compressFile(f, i)))
+      const converted = await Promise.all(item.pages.map((p, i) => compressFile(p.file, i)))
       converted.forEach(f => fd.append('images', f))
       fd.append('batch_mode', 'true')
       const res = await fetch('/api/parse-image', { method: 'POST', body: fd })
@@ -291,12 +299,13 @@ function CookbookSessionPageInner() {
   const saveItem = async (id: string) => {
     const item = queue.find(i => i.id === id)
     if (!item?.recipe) return
-    setQueue(prev => prev.map(i => i.id === id ? { ...i, status: 'saving' } : i))
+    setQueue(prev => prev.map(i => i.id === id ? { ...i, status: 'saving', error: null } : i))
     try {
-      await fetch('/api/recipes', {
+      const res = await fetch('/api/recipes', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(item.recipe)
       })
+      if (!res.ok) throw new Error('Save failed')
       const subRecipes = (item.recipe.sub_recipes || [])
       const excluded = ((item.recipe as Record<string, unknown>).excluded_sub_recipes as number[] || [])
       const toSave = subRecipes.filter((_: unknown, i: number) => !excluded.includes(i))
@@ -316,7 +325,7 @@ function CookbookSessionPageInner() {
       setQueue(prev => prev.map(i => i.id === id ? { ...i, status: 'saved' } : i))
       setActiveId(null)
     } catch {
-      setQueue(prev => prev.map(i => i.id === id ? { ...i, status: 'error', error: 'Save failed' } : i))
+      setQueue(prev => prev.map(i => i.id === id ? { ...i, status: 'review', error: 'Could not save — tap Save to try again' } : i))
     }
   }
 
@@ -329,9 +338,9 @@ function CookbookSessionPageInner() {
   const hasStagedContent = stagedPages.length > 0 || stagedGroups.length > 0
 
   const statusColor = (s: QueueItem['status']) =>
-    ({ saved: 'var(--green)', error: 'var(--red)', review: 'var(--accent)', parsing: 'var(--muted)', saving: 'var(--muted)', pending: 'var(--muted)' }[s])
+    ({ saved: 'var(--green)', error: 'var(--red)', review: 'var(--accent)', parsing: 'var(--muted)', saving: 'var(--muted)' }[s])
   const statusLabel = (s: QueueItem['status']) =>
-    ({ saved: 'Saved', error: 'Parse error', review: 'Ready to review', parsing: 'Parsing...', saving: 'Saving...', pending: 'Pending' }[s])
+    ({ saved: 'Saved', error: 'Parse error', review: 'Ready to review', parsing: 'Parsing...', saving: 'Saving...' }[s])
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
@@ -351,8 +360,12 @@ function CookbookSessionPageInner() {
           {step === 'import' && (
             <div style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'right' }}>
               {queue.filter(i => i.status !== 'parsing').length > 0 && (
-                <>{queue.filter(i => i.status !== 'parsing').length} recipes · {savedCount} saved</>
+                <div>{queue.filter(i => i.status !== 'parsing').length} recipes · {savedCount} saved</div>
               )}
+              <button onClick={switchCookbook}
+                style={{ background: 'none', border: 'none', padding: '4px 0', color: 'var(--accent)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
+                Switch Cookbook
+              </button>
             </div>
           )}
         </div>
@@ -361,8 +374,24 @@ function CookbookSessionPageInner() {
       <div style={{ maxWidth: 700, margin: '0 auto', padding: '20px 16px 100px' }}>
 
         {/* ── SETUP ── */}
-        {step === 'setup' && (
+        {loaded && step === 'setup' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {unfinished.map(u => (
+              <div key={u.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 15, fontWeight: 600 }}>{u.title}</div>
+                  <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>
+                    Unfinished · {[
+                      u.pages ? u.pages + (u.pages === 1 ? ' page' : ' pages') : '',
+                      u.recipes ? u.recipes + ' to review' : ''
+                    ].filter(Boolean).join(' · ')}
+                  </div>
+                </div>
+                <button onClick={() => continueSession(u.id)} className="btn btn-primary" style={{ padding: '9px 14px', fontSize: 14 }}>Continue</button>
+                <button aria-label={'Delete unfinished session for ' + u.title} onClick={() => discardSession(u)}
+                  style={{ background: 'none', border: 'none', color: 'var(--muted)', fontSize: 16, padding: 8, cursor: 'pointer', fontFamily: 'inherit' }}>✕</button>
+              </div>
+            ))}
             <p style={{ fontSize: 14, color: 'var(--muted)' }}>
               Search for an existing cookbook or type a new title to create one. Author and year auto-fill for existing cookbooks.
             </p>
@@ -483,6 +512,17 @@ function CookbookSessionPageInner() {
                 Tap to add — group multi-page recipes, then parse
               </div>
             </div>
+
+            {saveStatus === 'saved' && (
+              <div style={{ fontSize: 13, color: 'var(--muted)', textAlign: 'center', marginBottom: 12 }}>
+                ✓ Kept on this device — you can leave and come back
+              </div>
+            )}
+            {saveStatus === 'error' && (
+              <div role="alert" style={{ fontSize: 13, color: 'var(--red)', textAlign: 'center', marginBottom: 12 }}>
+                This device could not store your pages. Parse and save before closing the app.
+              </div>
+            )}
 
             {/* ── UNGROUPED PAGES ── */}
             {stagedPages.length > 0 && (
@@ -640,16 +680,16 @@ function CookbookSessionPageInner() {
                       cursor: item.status === 'review' ? 'pointer' : 'default'
                     }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px' }}>
-                      {item.previews[0]
-                        ? <img src={item.previews[0]} alt="" style={{ width: 48, height: 52, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }} />
+                      {item.pages[0]
+                        ? <img src={item.pages[0].preview} alt="" style={{ width: 48, height: 52, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }} />
                         : <div style={{ width: 48, height: 52, borderRadius: 8, background: 'var(--tag)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>📄</div>
                       }
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {item.status === 'parsing' ? 'Parsing...' : item.recipe?.title || 'Recipe'}
                         </div>
-                        <div style={{ fontSize: 12, color: statusColor(item.status), marginTop: 2 }}>
-                          {item.status === 'error' && item.error ? item.error : statusLabel(item.status)}
+                        <div style={{ fontSize: 12, color: item.error ? 'var(--red)' : statusColor(item.status), marginTop: 2 }}>
+                          {item.error ? item.error : statusLabel(item.status)}
                         </div>
                         {item.recipe?.page_number && (
                           <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 1 }}>p. {item.recipe.page_number}</div>
@@ -662,10 +702,16 @@ function CookbookSessionPageInner() {
                             Save
                           </button>
                         )}
-                        {item.status === 'error' && item.files.length > 0 && (
+                        {item.status === 'error' && item.pages.length > 0 && (
                           <button onClick={e => { e.stopPropagation(); retryItem(item) }}
                             style={{ background: 'var(--tag)', color: 'var(--ink)', border: '1px solid var(--border)', borderRadius: 8, padding: '7px 12px', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
                             Retry
+                          </button>
+                        )}
+                        {(item.status === 'review' || item.status === 'error') && (
+                          <button aria-label="Remove from session" onClick={e => { e.stopPropagation(); removeItem(item) }}
+                            style={{ background: 'none', color: 'var(--muted)', border: 'none', padding: '7px 6px', fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' }}>
+                            ✕
                           </button>
                         )}
                         {item.status === 'saved' && <span style={{ fontSize: 20, color: 'var(--green)' }}>✓</span>}
