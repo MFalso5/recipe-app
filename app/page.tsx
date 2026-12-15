@@ -15,15 +15,6 @@ let lastHome: HomeData | null = null
 
 const plural = (n: number, word: string) => n.toLocaleString('en-US') + ' ' + word + (n === 1 ? '' : 's')
 
-function dayLabel(iso: string): string {
-  const d = new Date(iso), now = new Date()
-  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
-  const days = Math.round((start(now) - start(d)) / 86400000)
-  if (days <= 0) return 'today'
-  if (days === 1) return 'yesterday'
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })
-}
-
 export default function Home() {
   const router = useRouter()
   const [home, setHome] = useState<HomeData | null>(null)
@@ -62,8 +53,8 @@ export default function Home() {
   return (
     <div className="page-wrap home">
       <div className="home-head">
-        <h1 className="page-title phone-only">Recipes</h1>
-        <div className="home-count desktop-only">{home ? plural(home.recipe_count, 'Recipe') : ' '}</div>
+        <h1 className="page-title">Recipes</h1>
+        {home && <div className="home-count desktop-only">{home.recipe_count.toLocaleString('en-US')} in your library</div>}
         {home && home.review_count > 0 && (
           <Link href="/import/batch" className="home-pill desktop-only"><span className="home-dot" />{plural(home.review_count, 'recipe')} to review</Link>
         )}
@@ -103,20 +94,43 @@ export default function Home() {
                 ))}
               </div>
             </div>
-            <div className="list-group">
-              {recent.map(r => (
-                <Link key={r.id} href={'/recipe/' + r.id} className="home-row">
-                  <span className="home-row-text">
-                    <span className="home-row-title">{r.title}</span>
-                    <span className="home-row-sub">{r.source}<span className="home-when">{r.source ? ' · ' : ''}{tab} {dayLabel(r.at)}</span></span>
-                  </span>
-                  <Chevron />
-                </Link>
-              ))}
-              {recent.length === 0 && (
-                <div className="home-empty">{tab === 'opened' ? 'Recipes you open will show up here.' : 'Recipes you import will show up here.'}</div>
-              )}
+            {recent.length > 0 ? (
+              <div className="home-tiles home-recent">
+                {recent.map(r => (
+                  <Link key={r.id} href={'/recipe/' + r.id} className="home-tile">
+                    <Picture images={[r.image_url, r.cover_url]} name={r.title} label={r.title.trim().charAt(0).toUpperCase()} />
+                    <span className="home-tile-text">
+                      <span className="home-tile-title">{r.title}</span>
+                      {r.source && <span className="home-tile-sub">{r.source}</span>}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className="list-group home-empty">{tab === 'opened' ? 'Recipes you open will show up here.' : 'Recipes you import will show up here.'}</div>
+            )}
+          </section>
+
+          <section>
+            <div className="home-section-head">
+              <h2>Cookbooks</h2>
+              <Link href="/collections" className="home-link">All {home.collection_count.toLocaleString('en-US')} Collections</Link>
             </div>
+            {home.cookbooks.length > 0 ? (
+              <div className="home-tiles home-books">
+                {home.cookbooks.map(c => (
+                  <Link key={c.name} href={'/collections?open=' + encodeURIComponent(c.name)} className="home-tile">
+                    <Picture images={c.images} name={c.name} label={c.name} />
+                    <span className="home-tile-text">
+                      <span className="home-tile-title">{c.name}</span>
+                      <span className="home-tile-sub">{plural(c.recipe_count, 'recipe')}</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className="list-group home-empty">Cookbooks you import from will show up here.</div>
+            )}
           </section>
 
           <section>
@@ -124,7 +138,7 @@ export default function Home() {
               <h2>Recipe Projects</h2>
               <Link href="/projects" className="home-link">All Projects</Link>
             </div>
-            <div className="list-group">
+            <div className="home-cards home-projects">
               {home.projects.map(p => {
                 const st = STATUS_INFO[p.status] || STATUS_INFO['to-try']
                 return (
@@ -146,7 +160,7 @@ export default function Home() {
               <h2>Menus</h2>
               <Link href="/menus" className="home-link">All Menus</Link>
             </div>
-            <div className="home-menus">
+            <div className="home-cards home-menus">
               {home.menus.map(m => (
                 <Link key={m.id} href={'/menus/' + m.id} className="home-row">
                   <span className="home-row-text">
@@ -159,23 +173,22 @@ export default function Home() {
             </div>
           </section>
 
-          <Link href="/collections" className="home-browse">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
-            <span style={{ flex: 1 }}>
-              <span style={{ display: 'block', fontSize: 16, fontWeight: 600 }}>Browse Collections</span>
-              <span style={{ display: 'block', fontSize: 14, color: 'var(--muted)' }}>{home.collection_count.toLocaleString('en-US')} cookbooks, sites and blogs</span>
-            </span>
-            <Chevron />
-          </Link>
         </div>
       )}
     </div>
   )
 }
 
-const Chevron = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C7C7CC" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M9 6l6 6-6 6" /></svg>
-)
+// Shows the first picture that loads. With none, a colored tile with the letter or cookbook name.
+const TILE_COLORS = ['#23405F', '#8C2F2B', '#2F5A45', '#6B3F63', '#8A4F16', '#3F4A73']
+function Picture({ images, name, label }: { images: (string | null)[], name: string, label: string }) {
+  const [broken, setBroken] = useState<string[]>([])
+  const src = images.find(u => u && !broken.includes(u))
+  if (src) return <img className="home-tile-pic" src={src} alt="" loading="lazy" onError={() => setBroken(b => [...b, src])} />
+  const color = TILE_COLORS[Array.from(name).reduce((n, ch) => n + ch.charCodeAt(0), 0) % TILE_COLORS.length]
+  return <span className="home-tile-pic home-tile-blank" aria-hidden="true" style={{ background: color, fontSize: label.length > 1 ? 18 : 52 }}>{label}</span>
+}
+
 const Plus = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
 )

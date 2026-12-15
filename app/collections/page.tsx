@@ -83,6 +83,16 @@ export default function CollectionsPage() {
     })
   }, [allRecipesLoaded, allRecipesLoading])
 
+  // A cookbook tapped on the home page: /collections?open=Bouchon%20Bakery
+  useEffect(() => {
+    const name = new URLSearchParams(window.location.search).get('open')
+    if (!name || summariesLoading) return
+    const found = collectionSummaries.filter(c => c.name === name).sort((a, b) => (b.source_type === 'cookbook' ? 1 : 0) - (a.source_type === 'cookbook' ? 1 : 0))[0]
+    if (found) { setActiveCollection(found); loadRecipes() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summariesLoading])
+  const forgetOpen = () => { if (window.location.search) window.history.replaceState(window.history.state, '', '/collections') }
+
   // Derived collection groupings from summaries
   const cookbookSummaries = collectionSummaries.filter(c => c.source_type === 'cookbook' && c.recipe_count >= threshold)
   const pooledCookbookSummaries = collectionSummaries.filter(c => c.source_type === 'cookbook' && c.recipe_count < threshold)
@@ -188,6 +198,7 @@ export default function CollectionsPage() {
             <div className="home-toggle" style={{ display: 'flex', background: 'var(--tag)', borderRadius: 10, padding: 3, gap: 2 }}>
               {(['collections', 'all'] as ViewMode[]).map(v => (
                 <button key={v} onClick={() => {
+                  forgetOpen()
                   setView(v)
                   setActiveCollection(null)
                   setSearch('')
@@ -492,7 +503,7 @@ export default function CollectionsPage() {
                     <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: '20px 24px', marginBottom: 24, display: 'flex', gap: 20, alignItems: 'center' }}>
                       {cb?.cover_url && <img src={cb.cover_url} alt="" style={{ width: 80, height: 100, objectFit: 'cover', borderRadius: 8, flexShrink: 0, boxShadow: '0 4px 12px rgba(0,0,0,.15)' }} />}
                       <div style={{ flex: 1 }}>
-                        <button onClick={() => { setActiveCollection(null); setSearch(''); setView('collections') }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', fontSize: 13, padding: 0, marginBottom: 8, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4 }}>← Back to Collections</button>
+                        <button onClick={() => { forgetOpen(); setActiveCollection(null); setSearch(''); setView('collections') }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', fontSize: 13, padding: 0, marginBottom: 8, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4 }}>← Back to Collections</button>
                         <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, marginBottom: 3 }}>{activeCollection.name}</h2>
                         {cb?.author && <p style={{ fontSize: 13, color: 'var(--muted)', fontStyle: 'italic', marginBottom: 4 }}>{cb.author}</p>}
                         {cb?.pub_year && <p style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 6 }}>{cb.pub_year}</p>}

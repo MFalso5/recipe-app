@@ -1,6 +1,6 @@
 import { ProjectStatus } from './types'
 
-export interface RecentRecipe { id: string, title: string, source: string | null, at: string }
+export interface RecentRecipe { id: string, title: string, source: string | null, image_url: string | null, cover_url: string | null }
 
 export interface HomeData {
   recipe_count: number
@@ -8,6 +8,7 @@ export interface HomeData {
   review_count: number
   opened: RecentRecipe[]
   added: RecentRecipe[]
+  cookbooks: { name: string, recipe_count: number, images: string[] }[]
   projects: { id: string, name: string, status: ProjectStatus, recipe_count: number, child_count: number }[]
   menus: { id: string, name: string, course_count: number }[]
 }
