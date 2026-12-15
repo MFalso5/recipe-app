@@ -288,9 +288,9 @@ export default function ImportPage() {
   return (
     <div style={{ maxWidth: 820, margin: '0 auto', padding: '0 16px 80px' }}>
 
-      <div style={{ padding: '28px 0 24px', borderBottom: '1px solid var(--border)', marginBottom: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <div>
-          <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 28, fontWeight: 700 }}>Add Recipe</h1>
+      <div style={{ padding: '28px 0 24px', borderBottom: '1px solid var(--border)', marginBottom: 28, display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <div style={{ flex: '1 1 100%' }}>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700 }}>Add Recipe</h1>
           <p style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4 }}>Import from a URL, photo, or pasted text</p>
         </div>
         <Link href="/import/batch" className="btn btn-ghost btn-sm">Batch Import</Link>

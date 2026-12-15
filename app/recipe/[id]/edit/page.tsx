@@ -197,7 +197,7 @@ export default function EditRecipePage({ params }: { params: { id: string } }) {
     <div style={{ maxWidth: 820, margin: '0 auto', padding: '0 16px 80px' }}>
       <div style={{ padding: '28px 0 24px', borderBottom: '1px solid var(--border)', marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
-          <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 26, fontWeight: 700 }}>Edit Recipe</h1>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700 }}>Edit Recipe</h1>
           <p style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4 }}>{recipe.title}</p>
         </div>
         <Link href={'/recipe/' + params.id} className="btn btn-ghost btn-sm">Cancel</Link>
@@ -433,7 +433,7 @@ export default function EditRecipePage({ params }: { params: { id: string } }) {
                 onChange={e => { const gs = [...recipe.step_groups]; gs[gi] = { ...gs[gi], group_name: e.target.value || null }; set('step_groups', gs) }} />
               {g.steps.map((s, si) => (
                 <div key={si} style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'flex-start' }}>
-                  <div style={{ fontFamily: 'Playfair Display, serif', fontStyle: 'italic', color: 'var(--accent)', fontSize: 18, minWidth: 24, paddingTop: 8 }}>{s.num}</div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontStyle: 'italic', color: 'var(--accent)', fontSize: 18, minWidth: 24, paddingTop: 8 }}>{s.num}</div>
                   <input className="input" style={{ width: 80, flexShrink: 0 }} placeholder="Time" value={s.time || ''}
                     onChange={e => { const gs = [...recipe.step_groups]; gs[gi].steps[si] = { ...s, time: e.target.value || null }; set('step_groups', gs) }} />
                   <textarea className="input" style={{ minHeight: 56 }} value={s.text}

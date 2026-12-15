@@ -112,7 +112,7 @@ export default function BulkTagsPage() {
       {/* HEADER */}
       <div style={{ padding: '24px 0 20px', borderBottom: '1px solid var(--border)', marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 28, fontWeight: 700 }}>Bulk Tag Editor</h1>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700 }}>Bulk Tag Editor</h1>
           <p style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4 }}>
             Update tags across all recipes · {recipes.length} recipes
             {missingCount > 0 && <span style={{ color: 'var(--accent)', marginLeft: 8 }}>· {missingCount} missing required tags</span>}
@@ -162,7 +162,7 @@ export default function BulkTagsPage() {
               {/* RECIPE HEADER */}
               <div style={{ padding: '12px 16px', background: missing ? 'var(--red-bg)' : 'var(--tag)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 15, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{recipe.title}</div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{recipe.title}</div>
                   <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                     {recipe.source && <span>📖 {recipe.source}</span>}
                     {recipe.page_number && <span> · {recipe.page_number}</span>}

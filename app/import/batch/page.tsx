@@ -285,7 +285,7 @@ function BatchImportPageInner() {
 
       <div style={{ padding: '24px 0 20px', borderBottom: '1px solid var(--border)', marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 24, fontWeight: 700 }}>Batch Import</h1>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700 }}>Batch Import</h1>
           <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 3 }}>Upload multiple recipes at once, or review recipes sent from your phone</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>

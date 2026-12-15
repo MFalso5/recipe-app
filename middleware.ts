@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-const PUBLIC_PATHS = ['/api/auth/login', '/login', '/api/share-import']
+const PUBLIC_PATHS = ['/api/auth/login', '/login', '/api/share-import', '/manifest.webmanifest', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png']
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl

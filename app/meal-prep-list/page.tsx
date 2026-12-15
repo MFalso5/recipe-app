@@ -41,7 +41,7 @@ export default function MealPrepListPage() {
 
       <div style={{ padding: '28px 0 24px', borderBottom: '1px solid var(--border)', marginBottom: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
-          <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 28, fontWeight: 700 }}>Meal Prep</h1>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700 }}>Meal Prep</h1>
           <p style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4 }}>Plan your prep sessions and generate shopping lists</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -54,7 +54,7 @@ export default function MealPrepListPage() {
       ) : preps.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '80px 20px' }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>🥘</div>
-          <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 24, marginBottom: 8 }}>No meal preps yet</h2>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, marginBottom: 8 }}>No meal preps yet</h2>
           <p style={{ color: 'var(--muted)', fontSize: 15, marginBottom: 24 }}>Create a meal prep plan to organize your weekly cooking sessions</p>
           <button onClick={createPrep} className="btn btn-primary">+ New Plan</button>
         </div>
@@ -66,7 +66,7 @@ export default function MealPrepListPage() {
                 onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-3px)'; (e.currentTarget as HTMLDivElement).style.boxShadow = '0 12px 32px rgba(0,0,0,.1)' }}
                 onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = 'none'; (e.currentTarget as HTMLDivElement).style.boxShadow = 'none' }}>
                 <div style={{ fontSize: 32, marginBottom: 12 }}>🥘</div>
-                <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, fontWeight: 600, marginBottom: 4 }}>{prep.name}</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 600, marginBottom: 4 }}>{prep.name}</div>
                 {prep.date && <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 4 }}>📅 {prep.date}</div>}
                 <div style={{ fontSize: 13, color: 'var(--muted)' }}>
                   {prep.sessions.length} session{prep.sessions.length !== 1 ? 's' : ''} · {prep.sessions.reduce((n, s) => n + s.recipes.length, 0)} recipes

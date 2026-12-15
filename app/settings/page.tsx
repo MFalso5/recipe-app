@@ -69,7 +69,7 @@ export default function SettingsPage() {
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
           <div>
-            <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 28, fontWeight: 700 }}>Settings</h1>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700 }}>Settings</h1>
             <p style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4 }}>Manage your account</p>
           </div>
           <Link href="/" className="btn btn-ghost btn-sm">Back to Library</Link>

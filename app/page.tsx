@@ -3,7 +3,7 @@ import * as React from 'react'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { Recipe, Menu, Cookbook, DIETARY_TAGS } from '@/lib/types'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import LibrarySearch from '@/components/LibrarySearch'
 
 type ViewMode = 'all' | 'collections'
@@ -20,6 +20,7 @@ interface CollectionSummary {
 
 export default function Home() {
   const router = useRouter()
+  const isCollectionsPage = (usePathname() || '/').startsWith('/collections')
 
   // Lightweight collection summaries — loaded immediately on mount
   const [collectionSummaries, setCollectionSummaries] = useState<CollectionSummary[]>([])
@@ -201,40 +202,35 @@ export default function Home() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
 
-      {/* TOP NAV */}
-      <div style={{ background: 'var(--card)', borderBottom: '1px solid var(--border)', position: 'sticky', top: 0, zIndex: 50 }}>
-        <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 20px', height: 60, display: 'flex', alignItems: 'center', gap: 16 }}>
-          <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 22, fontWeight: 700, whiteSpace: 'nowrap', marginRight: 8 }}>Recipe Collector</h1>
-          <Link href="/import" className="btn btn-primary btn-sm" style={{ whiteSpace: 'nowrap' }}>+ Import</Link>
-
-          <div style={{ display: 'flex', background: 'var(--tag)', borderRadius: 10, padding: 3, gap: 2 }}>
-            {(['collections', 'all'] as ViewMode[]).map(v => (
-              <button key={v} onClick={() => {
-                setView(v)
-                setActiveCollection(null)
-                setSearch('')
-                if (v === 'all') loadRecipes()
-              }} style={{
-                padding: '6px 14px', borderRadius: 8, border: 'none', cursor: 'pointer',
-                fontFamily: 'inherit', fontSize: 13, fontWeight: 500,
-                background: view === v && !activeCollection ? 'var(--card)' : 'transparent',
-                color: view === v && !activeCollection ? 'var(--ink)' : 'var(--muted)',
-                boxShadow: view === v && !activeCollection ? '0 1px 4px rgba(0,0,0,.08)' : 'none', transition: 'all .15s'
-              }}>
-                {v === 'collections'
-                  ? `Collections (${collectionSummaries.length})`
-                  : `All Recipes (${allRecipesLoaded ? allRecipes.length : totalRecipeCount})`}
-              </button>
-            ))}
-          </div>
-
-          <div style={{ marginLeft: 'auto', position: 'relative' }}>
-            <MoreMenu menus={menus} onCreateMenu={createMenu} />
-          </div>
-        </div>
-      </div>
-
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '24px 20px 80px' }}>
+
+        {/* PAGE HEADER — the app bar (top on desktop, tabs on iPhone) is in components/AppNav.tsx */}
+        <div className="page-head" style={{ flexWrap: 'wrap' }}>
+          <h1 className="page-title">{isCollectionsPage ? 'Collections' : 'Recipes'}</h1>
+            <div className="home-toggle" style={{ display: 'flex', background: 'var(--tag)', borderRadius: 10, padding: 3, gap: 2 }}>
+              {(['collections', 'all'] as ViewMode[]).map(v => (
+                <button key={v} onClick={() => {
+                  setView(v)
+                  setActiveCollection(null)
+                  setSearch('')
+                  if (v === 'all') loadRecipes()
+                }} style={{
+                  padding: '6px 14px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                  fontFamily: 'inherit', fontSize: 13, fontWeight: 500,
+                  background: view === v && !activeCollection ? 'var(--card)' : 'transparent',
+                  color: view === v && !activeCollection ? 'var(--ink)' : 'var(--muted)',
+                  boxShadow: view === v && !activeCollection ? '0 1px 4px rgba(0,0,0,.08)' : 'none', transition: 'all .15s'
+                }}>
+                  {v === 'collections'
+                    ? `Collections (${collectionSummaries.length})`
+                    : `All Recipes (${allRecipesLoaded ? allRecipes.length : totalRecipeCount})`}
+                </button>
+              ))}
+            </div>
+          <Link href="/import" className="phone-only home-import" aria-label="Import a recipe">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          </Link>
+        </div>
 
         {/* INBOX — recipes sent from the phone */}
         {inboxCount > 0 && (
@@ -409,7 +405,7 @@ export default function Home() {
                 ) : (
                   <div style={{ textAlign: 'center', padding: '80px 20px' }}>
                     <div style={{ fontSize: 48, marginBottom: 16 }}>🍽️</div>
-                    <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 24, marginBottom: 8 }}>Your library</h2>
+                    <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, marginBottom: 8 }}>Your library</h2>
                     <p style={{ color: 'var(--muted)', fontSize: 15, marginBottom: 24 }}>
                       {totalRecipeCount} recipes across {collectionSummaries.length} collections
                     </p>
@@ -431,7 +427,7 @@ export default function Home() {
                   {cookbookSummaries.length > 0 && (
                     <div style={{ marginBottom: 36 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-                        <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, fontWeight: 700 }}>📚 Cookbooks</h2>
+                        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700 }}>📚 Cookbooks</h2>
                         <span style={{ fontSize: 13, color: 'var(--muted)' }}>{cookbookSummaries.length} {cookbookSummaries.length === 1 ? 'book' : 'books'}</span>
                         <div style={{ marginLeft: 'auto', display: 'flex', background: 'var(--tag)', borderRadius: 8, padding: 2, gap: 2 }}>
                           {(['author', 'title'] as const).map(s => (
@@ -502,7 +498,7 @@ export default function Home() {
                   {websiteSummaries.length > 0 && (
                     <div style={{ marginBottom: 36 }}>
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 16 }}>
-                        <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, fontWeight: 700 }}>🌐 Websites & Blogs</h2>
+                        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700 }}>🌐 Websites & Blogs</h2>
                         <span style={{ fontSize: 13, color: 'var(--muted)' }}>{websiteSummaries.length} sources</span>
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 20 }}>
@@ -514,7 +510,7 @@ export default function Home() {
                   {blogsAndSocial && (
                     <div style={{ marginTop: websiteSummaries.length > 0 ? 28 : 0, marginBottom: 36 }}>
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 16 }}>
-                        <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, fontWeight: 700 }}>📱 Blogs & Social</h2>
+                        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700 }}>📱 Blogs & Social</h2>
                         <span style={{ fontSize: 13, color: 'var(--muted)' }}>{pooledWebsiteSummaries.length} sources · {blogsAndSocial.recipe_count} recipes</span>
                       </div>
                       <CollectionCard collection={blogsAndSocial} onClick={() => { setActiveCollection(blogsAndSocial); setSearch(''); loadRecipes() }} />
@@ -536,7 +532,7 @@ export default function Home() {
                       {cb?.cover_url && <img src={cb.cover_url} alt="" style={{ width: 80, height: 100, objectFit: 'cover', borderRadius: 8, flexShrink: 0, boxShadow: '0 4px 12px rgba(0,0,0,.15)' }} />}
                       <div style={{ flex: 1 }}>
                         <button onClick={() => { setActiveCollection(null); setSearch(''); setView('collections') }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', fontSize: 13, padding: 0, marginBottom: 8, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4 }}>← Back to Collections</button>
-                        <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 24, fontWeight: 700, marginBottom: 3 }}>{activeCollection.name}</h2>
+                        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, marginBottom: 3 }}>{activeCollection.name}</h2>
                         {cb?.author && <p style={{ fontSize: 13, color: 'var(--muted)', fontStyle: 'italic', marginBottom: 4 }}>{cb.author}</p>}
                         {cb?.pub_year && <p style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 6 }}>{cb.pub_year}</p>}
                         <p style={{ fontSize: 13, color: 'var(--muted)' }}>{displayCount} recipes · {displayMade} made</p>
@@ -590,7 +586,7 @@ function CookbookCard({ collection, cookbook, onClick, onEdit }: {
         <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 6, background: 'var(--accent)', opacity: .8 }} />
       </div>
       <div onClick={onClick} style={{ padding: '12px 14px 14px' }}>
-        <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 15, fontWeight: 600, lineHeight: 1.3, marginBottom: 3 }}>{collection.name}</div>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 600, lineHeight: 1.3, marginBottom: 3 }}>{collection.name}</div>
         {cookbook?.author && <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 3, fontStyle: 'italic' }}>{cookbook.author}</div>}
         {cookbook?.pub_year && <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 5 }}>{cookbook.pub_year}</div>}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)' }}>
@@ -642,7 +638,7 @@ function CollectionCard({ collection, onClick }: { collection: CollectionSummary
       )}
 
       <div style={{ padding: '14px 16px 16px' }}>
-        <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 18, fontWeight: 600, marginBottom: 5 }}>{collection.name}</div>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 600, marginBottom: 5 }}>{collection.name}</div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13, color: 'var(--muted)' }}>
           <span>{collection.recipe_count} {collection.recipe_count === 1 ? 'recipe' : 'recipes'}</span>
           {collection.made_count > 0 && <span style={{ color: 'var(--green)', fontWeight: 500 }}>✓ {collection.made_count} made</span>}
@@ -789,7 +785,7 @@ function CookbookEditModal({ name, cookbook, onSave, onClose }: {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={onClose}>
       <div style={{ background: 'var(--card)', borderRadius: 18, padding: 28, maxWidth: 480, width: '90%', boxShadow: '0 20px 60px rgba(0,0,0,.2)' }} onClick={e => e.stopPropagation()}>
-        <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, fontWeight: 700, marginBottom: 4 }}>{name}</h2>
+        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700, marginBottom: 4 }}>{name}</h2>
         <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 20 }}>Edit cookbook details</p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>

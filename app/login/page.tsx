@@ -61,7 +61,7 @@ export default function LoginPage() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cream)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
       <div style={{ background: 'var(--card)', borderRadius: 20, padding: '40px 36px', maxWidth: 380, width: '100%', boxShadow: '0 8px 40px rgba(0,0,0,.08)' }}>
-        <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 28, fontWeight: 700, marginBottom: 6, textAlign: 'center' }}>Recipe Collector</h1>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, marginBottom: 6, textAlign: 'center' }}>Recipe Collector</h1>
         <p style={{ color: 'var(--muted)', fontSize: 14, textAlign: 'center', marginBottom: 32 }}>Sign in to continue</p>
         <Suspense fallback={<div />}>
           <LoginForm />

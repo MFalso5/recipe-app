@@ -476,7 +476,7 @@ export default function RecipeReviewPanel({ recipe, pageImages = [], onChange, o
               }} />
             {g.steps.map((s: Step, si: number) => (
               <div key={si} style={{ display: 'flex', gap: 6, marginBottom: 6, alignItems: 'flex-start' }}>
-                <span style={{ fontFamily: 'Playfair Display, serif', fontStyle: 'italic', color: 'var(--accent)', fontSize: 16, minWidth: 20, paddingTop: 8, flexShrink: 0 }}>{s.num}</span>
+                <span style={{ fontFamily: 'var(--font-display)', fontStyle: 'italic', color: 'var(--accent)', fontSize: 16, minWidth: 20, paddingTop: 8, flexShrink: 0 }}>{s.num}</span>
                 <input className="input" style={{ width: 72, flexShrink: 0 }} placeholder="Time" value={s.time || ''}
                   onChange={e => {
                     const gs = [...(recipe.step_groups || [])]; gs[gi].steps[si] = { ...s, time: e.target.value || null }
@@ -634,7 +634,7 @@ export default function RecipeReviewPanel({ recipe, pageImages = [], onChange, o
         <div style={{ background: 'var(--card)', borderRadius: 16, padding: 24, maxWidth: 420, width: '100%', boxShadow: '0 20px 60px rgba(0,0,0,.2)' }}
           onClick={e => e.stopPropagation()}>
           <div style={{ fontSize: 24, marginBottom: 12 }}>⚠️</div>
-          <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Duplicate Recipe</div>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Duplicate Recipe</div>
           <p style={{ fontSize: 14, color: 'var(--muted)', marginBottom: 20, lineHeight: 1.6 }}>
             A recipe called <strong style={{ color: 'var(--ink)' }}>{duplicateWarning.title}</strong> from <strong style={{ color: 'var(--ink)' }}>{duplicateWarning.source}</strong> already exists in your library.
           </p>

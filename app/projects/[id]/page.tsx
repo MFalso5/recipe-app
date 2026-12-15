@@ -106,7 +106,7 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
         </div>
       ) : (
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
-          <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 28, fontWeight: 700 }}>{p.name}</h1>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700 }}>{p.name}</h1>
           <button onClick={() => setEditingName(true)} style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, padding: 4 }}>Rename</button>
         </div>
       )}

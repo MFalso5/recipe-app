@@ -38,7 +38,7 @@ export default function ProjectsPage() {
         <button className="btn btn-primary btn-sm" onClick={() => setShowNew(v => !v)}>+ New project</button>
       </div>
 
-      <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 28, fontWeight: 700, marginBottom: 4 }}>Recipe Projects</h1>
+      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, marginBottom: 4 }}>Recipe Projects</h1>
       <p style={{ fontSize: 14, color: 'var(--muted)', marginBottom: 18, lineHeight: 1.5 }}>Compare versions of a dish until you land on the one. Recipes stay in their collections — a project just gathers them.</p>
 
       {showNew && (

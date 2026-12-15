@@ -182,7 +182,7 @@ function GoogleDocsImportPageInner() {
     <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 16px 80px' }}>
       <div style={{ padding: '24px 0 20px', borderBottom: '1px solid var(--border)', marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 28, fontWeight: 700 }}>Import from Google Drive</h1>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700 }}>Import from Google Drive</h1>
           <p style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4 }}>Browse your Google Docs and import recipes</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -194,7 +194,7 @@ function GoogleDocsImportPageInner() {
       {!authenticated ? (
         <div style={{ textAlign: 'center', padding: '60px 20px' }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>📁</div>
-          <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 24, marginBottom: 8 }}>Connect Google Drive</h2>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, marginBottom: 8 }}>Connect Google Drive</h2>
           <p style={{ color: 'var(--muted)', fontSize: 15, marginBottom: 8 }}>Sign in with Google to browse your Docs and import recipes</p>
           {error && <p style={{ color: 'var(--red)', fontSize: 13, marginBottom: 16 }}>Authentication failed — please try again</p>}
           <a href="/api/auth/google" className="btn btn-primary" style={{ display: 'inline-flex', fontSize: 15 }}>

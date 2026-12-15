@@ -89,7 +89,7 @@ export default function IdeasPage() {
 
       <div style={{ padding: '28px 0 24px', borderBottom: '1px solid var(--border)', marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
-          <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 28, fontWeight: 700 }}>Ideas</h1>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700 }}>Ideas</h1>
           <p style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4 }}>Research, wishlists and recipe notes</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -167,10 +167,10 @@ export default function IdeasPage() {
               {/* NOTE HEADER */}
               <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', background: active.is_scratchpad ? 'var(--tip)' : 'var(--tag)', display: 'flex', alignItems: 'center', gap: 10 }}>
                 {active.is_scratchpad ? (
-                  <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 17, fontWeight: 600, color: 'var(--tip-text)' }}>⚡ Quick Capture</div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 600, color: 'var(--tip-text)' }}>⚡ Quick Capture</div>
                 ) : (
                   <input
-                    style={{ flex: 1, background: 'none', border: 'none', fontFamily: 'Playfair Display, serif', fontSize: 17, fontWeight: 600, color: 'var(--ink)', outline: 'none' }}
+                    style={{ flex: 1, background: 'none', border: 'none', fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 600, color: 'var(--ink)', outline: 'none' }}
                     value={active.title}
                     onChange={e => updateIdea(active.id, { title: e.target.value })}
                   />

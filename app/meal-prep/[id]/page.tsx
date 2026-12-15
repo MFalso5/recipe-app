@@ -101,8 +101,8 @@ export default function MealPrepPage({ params }: { params: { id: string } }) {
       {/* TITLE */}
       <div style={{ padding: '0 0 20px', borderBottom: '1px solid var(--border)', marginBottom: 24 }}>
         {editingName
-          ? <input className="input" style={{ fontSize: 28, fontFamily: 'Playfair Display, serif', fontWeight: 700 }} defaultValue={prep.name} autoFocus onBlur={e => { updatePrep({ ...prep, name: e.target.value }); setEditingName(false) }} onKeyDown={e => { if (e.key === 'Enter') { updatePrep({ ...prep, name: (e.target as HTMLInputElement).value }); setEditingName(false) } }} />
-          : <h1 onClick={() => setEditingName(true)} style={{ fontFamily: 'Playfair Display, serif', fontSize: 32, fontWeight: 700, cursor: 'text', marginBottom: 10 }}>{prep.name} <span style={{ fontSize: 16, color: 'var(--muted)', fontFamily: 'DM Sans, sans-serif', fontWeight: 400 }}>✏️</span></h1>
+          ? <input className="input" style={{ fontSize: 28, fontFamily: 'var(--font-display)', fontWeight: 700 }} defaultValue={prep.name} autoFocus onBlur={e => { updatePrep({ ...prep, name: e.target.value }); setEditingName(false) }} onKeyDown={e => { if (e.key === 'Enter') { updatePrep({ ...prep, name: (e.target as HTMLInputElement).value }); setEditingName(false) } }} />
+          : <h1 onClick={() => setEditingName(true)} style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 700, cursor: 'text', marginBottom: 10 }}>{prep.name} <span style={{ fontSize: 16, color: 'var(--muted)', fontFamily: 'DM Sans, sans-serif', fontWeight: 400 }}>✏️</span></h1>
         }
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <input className="input" style={{ width: 180 }} placeholder="Date (e.g. Week of April 28)" value={prep.date || ''} onChange={e => updatePrep({ ...prep, date: e.target.value || null })} />
@@ -125,7 +125,7 @@ export default function MealPrepPage({ params }: { params: { id: string } }) {
           {prep.sessions.map((session, si) => (
             <div key={session.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, marginBottom: 16, overflow: 'hidden' }}>
               <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--tag)' }}>
-                <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 16, fontWeight: 600 }}>Session {si + 1} — {session.name}</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 600 }}>Session {si + 1} — {session.name}</div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button onClick={() => setShowRecipePicker(session.id)} style={{ fontSize: 12, color: 'var(--accent)', background: 'none', border: '1px solid var(--accent)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', fontFamily: 'inherit' }}>+ Add recipe</button>
                   <button onClick={() => removeSession(session.id)} style={{ fontSize: 12, color: 'var(--muted)', background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>

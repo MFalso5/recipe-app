@@ -116,7 +116,7 @@ export default function FoodForThoughtPage() {
         {/* HEADER */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 24 }}>
           <div>
-            <h1 style={{ fontFamily: 'Playfair Display, serif', fontSize: 28, fontWeight: 700 }}>Food for Thought</h1>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700 }}>Food for Thought</h1>
             <p style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4 }}>Saved articles, websites and resources</p>
           </div>
           <button onClick={() => { resetForm(); setShowForm(true) }} className="btn btn-primary btn-sm">+ Add Link</button>
@@ -188,7 +188,7 @@ export default function FoodForThoughtPage() {
         ) : filtered.length === 0 && entries.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '80px 20px' }}>
             <div style={{ fontSize: 48, marginBottom: 16 }}>📚</div>
-            <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 24, marginBottom: 8 }}>Nothing saved yet</h2>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, marginBottom: 8 }}>Nothing saved yet</h2>
             <p style={{ color: 'var(--muted)', fontSize: 15, marginBottom: 24 }}>Save articles, websites, and resources you want to come back to</p>
             <button onClick={() => setShowForm(true)} className="btn btn-primary">+ Add your first link</button>
           </div>
@@ -205,7 +205,7 @@ export default function FoodForThoughtPage() {
                 onMouseLeave={e => (e.currentTarget as HTMLDivElement).style.boxShadow = 'none'}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <a href={entry.url || "#"} target="_blank" rel="noreferrer" style={{ fontFamily: 'Playfair Display, serif', fontSize: 17, fontWeight: 600, color: 'var(--ink)', textDecoration: 'none', display: 'block', marginBottom: 4 }}>
+                    <a href={entry.url || "#"} target="_blank" rel="noreferrer" style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 600, color: 'var(--ink)', textDecoration: 'none', display: 'block', marginBottom: 4 }}>
                       {entry.title} ↗
                     </a>
                     <a href={entry.url || "#"} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'var(--accent)', textDecoration: 'none', opacity: .8, display: 'block', marginBottom: 8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

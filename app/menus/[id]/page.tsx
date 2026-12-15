@@ -154,12 +154,12 @@ export default function MenuPage({ params }: { params: { id: string } }) {
       {/* MENU TITLE */}
       <div style={{ padding: '16px 0 20px', borderBottom: '1px solid var(--border)', marginBottom: 24 }}>
         {editingName ? (
-          <input className="input" style={{ fontSize: 28, fontFamily: 'Playfair Display, serif', fontWeight: 700, padding: '4px 8px', marginBottom: 8 }}
+          <input className="input" style={{ fontSize: 28, fontFamily: 'var(--font-display)', fontWeight: 700, padding: '4px 8px', marginBottom: 8 }}
             defaultValue={menu.name} autoFocus
             onBlur={e => { updateMenu({ ...menu, name: e.target.value }); setEditingName(false) }}
             onKeyDown={e => { if (e.key === 'Enter') { updateMenu({ ...menu, name: (e.target as HTMLInputElement).value }); setEditingName(false) } }} />
         ) : (
-          <h1 onClick={() => setEditingName(true)} style={{ fontFamily: 'Playfair Display, serif', fontSize: 32, fontWeight: 700, cursor: 'text', marginBottom: 8 }}>
+          <h1 onClick={() => setEditingName(true)} style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 700, cursor: 'text', marginBottom: 8 }}>
             {menu.name} <span style={{ fontSize: 16, color: 'var(--muted)', fontFamily: 'DM Sans, sans-serif', fontWeight: 400 }}>✏️</span>
           </h1>
         )}
@@ -237,7 +237,7 @@ export default function MenuPage({ params }: { params: { id: string } }) {
           {menu.courses.map(course => (
             <div key={course.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, marginBottom: 16, overflow: 'hidden' }}>
               <div style={{ padding: '14px 18px', borderBottom: course.recipes.length > 0 ? '1px solid var(--border)' : 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--tag)' }}>
-                <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 16, fontWeight: 600 }}>{course.name}</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 600 }}>{course.name}</div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button onClick={() => setShowRecipePicker(course.id)} style={{ fontSize: 12, color: 'var(--accent)', background: 'none', border: '1px solid var(--accent)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', fontFamily: 'inherit' }}>+ Add dish</button>
                   <button onClick={() => removeCourse(course.id)} style={{ fontSize: 12, color: 'var(--muted)', background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>
@@ -356,7 +356,7 @@ export default function MenuPage({ params }: { params: { id: string } }) {
                 })
                 return (
                   <div key={course.id} style={{ marginBottom: 20 }}>
-                    <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 16, fontWeight: 600, marginBottom: 10, paddingBottom: 6, borderBottom: '2px solid var(--border)' }}>{course.name}</div>
+                    <div style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 600, marginBottom: 10, paddingBottom: 6, borderBottom: '2px solid var(--border)' }}>{course.name}</div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {courseItems.map(item => (
                         <ShoppingItem key={item.id} item={item} checked={checkedItems.has(item.id)} onToggle={() => {
@@ -378,11 +378,11 @@ export default function MenuPage({ params }: { params: { id: string } }) {
       {printStyle && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setPrintStyle(null)}>
           <div style={{ background: 'var(--card)', borderRadius: 20, padding: 32, maxWidth: 600, width: '90%' }} onClick={e => e.stopPropagation()}>
-            <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: 22, marginBottom: 8 }}>{menu.name}</h2>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, marginBottom: 8 }}>{menu.name}</h2>
             {menu.date && <p style={{ color: 'var(--muted)', fontSize: 14, marginBottom: 20 }}>{menu.date}</p>}
             {printStyle === 'elegant' && (
               <div style={{ textAlign: 'center', borderTop: '2px solid var(--border)', borderBottom: '2px solid var(--border)', padding: '20px 0', marginBottom: 20 }}>
-                <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--muted)' }}>Menu</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--muted)' }}>Menu</div>
               </div>
             )}
             {populatedCourses.map(course => (
