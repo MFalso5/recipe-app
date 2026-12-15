@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Menu } from '@/lib/types'
+import { promptNewMenu } from '@/lib/new-menu'
 
 // Menus — every menu, newest first, plus New Menu
 export default function MenusPage() {
@@ -15,11 +16,8 @@ export default function MenusPage() {
   }, [])
 
   const createMenu = async () => {
-    const name = prompt('Menu name (e.g. Easter 2026):')
-    if (!name || !name.trim()) return
-    const res = await fetch('/api/menus', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name.trim(), courses: [], make_ahead: [] }) })
-    const data = await res.json()
-    if (data.menu?.id) router.push('/menus/' + data.menu.id)
+    const id = await promptNewMenu()
+    if (id) router.push('/menus/' + id)
   }
 
   const sorted = (menus || []).slice().sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''))

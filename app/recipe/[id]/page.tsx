@@ -29,6 +29,8 @@ export default function RecipePage({ params }: { params: { id: string } }) {
     fetch('/api/recipes/' + params.id)
       .then(r => r.json())
       .then(d => { setRecipe(d.recipe); setFavorited(d.recipe?.favorited || false); setLoading(false) })
+    // For "Recent → Opened" on the home page
+    fetch('/api/recipes/' + params.id + '/opened', { method: 'POST' }).catch(() => {})
   }, [params.id])
 
   const saveRecipe = (updated: Recipe) => {

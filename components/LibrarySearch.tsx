@@ -141,9 +141,11 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
   const nothing = shown && !shown.error && !shown.needs_include && shown.total === 0 && shown.projects.length === 0
 
   return (
-    <div style={{ marginBottom: active ? 8 : 28 }}>
+    <>
+      {/* Stays at the top while scrolling */}
+      <div className="search-sticky">
       <div style={{ position: 'relative' }}>
-        <span style={{ position: 'absolute', left: 18, top: '50%', transform: 'translateY(-50%)', fontSize: 20, opacity: .45, pointerEvents: 'none' }}>🔍</span>
+        <svg className="library-search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
         <input
           type="search"
           inputMode="search"
@@ -155,9 +157,9 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
           ref={inputRef}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          onChange={e => setQ(e.target.value)}
+          onChange={e => { setQ(e.target.value); if (window.scrollY > 0) window.scrollTo(0, 0) }}
           onKeyDown={e => { if (e.key === 'Escape') clear(); if (e.key === 'Enter') { remember(); (e.target as HTMLInputElement).blur() } }}
-          style={{ paddingLeft: 52, paddingRight: q ? 48 : 18, height: 58, fontSize: 18, borderRadius: 16, border: '1px solid var(--border)', boxShadow: '0 1px 6px rgba(15,23,42,.06)' }}
+          aria-label="Search your recipes"
         />
         {q && (
           <button onClick={clear} aria-label="Clear search" style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', width: 30, height: 30, borderRadius: '50%', border: 'none', background: 'var(--tag)', color: 'var(--muted)', cursor: 'pointer', fontSize: 15, lineHeight: 1 }}>✕</button>
@@ -181,6 +183,7 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
           ))}
         </div>
       )}
+      </div>
 
       {/* Saved searches — one tap to run */}
       {!active && !(focused && prefs.recent.length > 0 && !q) && (
@@ -319,7 +322,7 @@ export default function LibrarySearch({ onActiveChange }: { onActiveChange?: (ac
           )}
         </div>
       )}
-    </div>
+    </>
   )
 }
 

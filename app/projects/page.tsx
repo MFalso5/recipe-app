@@ -14,7 +14,11 @@ export default function ProjectsPage() {
   const [error, setError] = useState('')
 
   const load = () => fetch('/api/projects').then(r => r.json()).then(d => { setProjects(d.projects || []); setLoading(false) }).catch(() => setLoading(false))
-  useEffect(() => { load() }, [])
+  useEffect(() => {
+    load()
+    // "New Project" on the home page opens the form straight away
+    if (new URLSearchParams(window.location.search).get('new')) setShowNew(true)
+  }, [])
 
   const create = async () => {
     if (!name.trim()) return

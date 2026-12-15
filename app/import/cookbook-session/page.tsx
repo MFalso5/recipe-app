@@ -747,7 +747,7 @@ function CookbookSessionPageInner() {
                   </button>
                 )}
                 {savedCount > 0 && (
-                  <Link href={'/?source=' + encodeURIComponent(cookbookTitle)} className="btn btn-primary" style={{ flex: 1, textAlign: 'center', padding: '12px' }}>
+                  <Link href={'/?q=' + encodeURIComponent(cookbookTitle)} className="btn btn-primary" style={{ flex: 1, textAlign: 'center', padding: '12px' }}>
                     View in Library
                   </Link>
                 )}
