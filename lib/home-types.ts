@@ -2,6 +2,9 @@ import { ProjectStatus } from './types'
 
 export interface RecentRecipe { id: string, title: string, source: string | null, image_url: string | null, cover_url: string | null }
 
+// A recipe in the Recently Added list
+export interface AddedRecipe extends RecentRecipe { tags: string[], added_at: string }
+
 export interface HomeData {
   recipe_count: number
   collection_count: number

@@ -4,9 +4,12 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import LibrarySearch from '@/components/LibrarySearch'
+import ReviewBanner from '@/components/ReviewBanner'
+import Picture from '@/components/HomePicture'
 import { HomeData } from '@/lib/home-types'
 import { STATUS_INFO } from '@/lib/project-ui'
 import { promptNewMenu } from '@/lib/new-menu'
+import { useOnReturn } from '@/lib/use-on-return'
 
 type RecentTab = 'opened' | 'added'
 
@@ -37,6 +40,7 @@ export default function Home() {
     try { if (localStorage.getItem('home_recent_tab') === 'added') setTab('added') } catch { /* ignore */ }
     load()
   }, [load])
+  useOnReturn(load)
 
   const chooseTab = (t: RecentTab) => {
     setTab(t)
@@ -55,13 +59,12 @@ export default function Home() {
       <div className="home-head">
         <h1 className="page-title">Recipes</h1>
         {home && <div className="home-count desktop-only">{home.recipe_count.toLocaleString('en-US')} in your library</div>}
-        {home && home.review_count > 0 && (
-          <Link href="/import/batch" className="home-pill desktop-only"><span className="home-dot" />{plural(home.review_count, 'recipe')} to review</Link>
-        )}
         <Link href="/import" className="phone-only home-import" aria-label="Import a recipe">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </Link>
       </div>
+
+      {home && <ReviewBanner count={home.review_count} />}
 
       <LibrarySearch onActiveChange={setSearching} />
 
@@ -77,17 +80,10 @@ export default function Home() {
 
       {!searching && home && (
         <div className="home-sections">
-          {home.review_count > 0 && (
-            <Link href="/import/batch" className="home-review phone-only">
-              <span className="home-review-n">{home.review_count}</span>
-              <span style={{ flex: 1 }}>{home.review_count === 1 ? 'Recipe' : 'Recipes'} to review</span>
-              <span className="home-link">Review</span>
-            </Link>
-          )}
-
           <section>
             <div className="home-section-head">
               <h2>Recent</h2>
+              {tab === 'added' && recent.length > 0 && <Link href="/recent" className="home-link home-see-all">See All</Link>}
               <div className="home-seg" role="group" aria-label="Recent recipes to show">
                 {(['opened', 'added'] as RecentTab[]).map(t => (
                   <button key={t} aria-pressed={tab === t} onClick={() => chooseTab(t)}>{t === 'opened' ? 'Opened' : 'Added'}</button>
@@ -177,16 +173,6 @@ export default function Home() {
       )}
     </div>
   )
-}
-
-// Shows the first picture that loads. With none, a colored tile with the letter or cookbook name.
-const TILE_COLORS = ['#23405F', '#8C2F2B', '#2F5A45', '#6B3F63', '#8A4F16', '#3F4A73']
-function Picture({ images, name, label }: { images: (string | null)[], name: string, label: string }) {
-  const [broken, setBroken] = useState<string[]>([])
-  const src = images.find(u => u && !broken.includes(u))
-  if (src) return <img className="home-tile-pic" src={src} alt="" loading="lazy" onError={() => setBroken(b => [...b, src])} />
-  const color = TILE_COLORS[Array.from(name).reduce((n, ch) => n + ch.charCodeAt(0), 0) % TILE_COLORS.length]
-  return <span className="home-tile-pic home-tile-blank" aria-hidden="true" style={{ background: color, fontSize: label.length > 1 ? 18 : 52 }}>{label}</span>
 }
 
 const Plus = () => (

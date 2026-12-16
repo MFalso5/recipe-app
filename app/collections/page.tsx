@@ -3,6 +3,7 @@ import * as React from 'react'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { Recipe, Cookbook, DIETARY_TAGS } from '@/lib/types'
 import Link from 'next/link'
+import HomePicture from '@/components/HomePicture'
 
 type ViewMode = 'all' | 'collections'
 
@@ -44,6 +45,9 @@ export default function CollectionsPage() {
   })
   const [ingredientSearch, setIngredientSearch] = useState('')
   const [activeCollection, setActiveCollection] = useState<CollectionSummary | null>(null)
+  // Other Cookbooks / Blogs & Social list their cookbooks or sources first; this shows all their recipes instead
+  const [poolRecipes, setPoolRecipes] = useState(false)
+  const [cameFrom, setCameFrom] = useState<CollectionSummary | null>(null)
   const [threshold, setThreshold] = useState(3)
   const filterRef = useRef<HTMLDivElement>(null)
 
@@ -83,12 +87,42 @@ export default function CollectionsPage() {
     })
   }, [allRecipesLoaded, allRecipesLoading])
 
+  const isPool = (c: CollectionSummary) => c.name === 'Other Cookbooks' || c.name === 'Blogs & Social'
+  // The open collection is kept in the address, so Back from a recipe returns to it
+  const openCollection = (c: CollectionSummary, from: CollectionSummary | null = null) => {
+    setActiveCollection(c)
+    setCameFrom(from)
+    setPoolRecipes(false)
+    setSearch('')
+    if (!isPool(c)) loadRecipes()
+    window.history.replaceState(window.history.state, '', '/collections?open=' + encodeURIComponent(c.name))
+    window.scrollTo(0, 0)
+  }
+  const closeCollection = () => {
+    if (cameFrom) { openCollection(cameFrom); return }
+    forgetOpen(); setActiveCollection(null); setSearch(''); setView('collections')
+  }
+
+  const moveCollection = async (c: CollectionSummary) => {
+    const type = c.source_type === 'cookbook' ? 'website' : 'cookbook'
+    const place = type === 'cookbook' ? 'Cookbooks' : 'Websites & Blogs'
+    if (!window.confirm('List "' + c.name + '" under ' + place + '? Its recipes stay the same.')) return
+    try {
+      const res = await fetch('/api/collections', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: c.name, source_type: type }) })
+      if (!res.ok) throw new Error()
+    } catch { window.alert('"' + c.name + '" could not be moved. Please try again.'); return }
+    setCollectionSummaries(prev => prev.map(x => x.name === c.name ? { ...x, source_type: type } : x))
+    setAllRecipes(prev => prev.map(r => r.source === c.name ? { ...r, source_type: type } : r))
+    setActiveCollection({ ...c, source_type: type })
+    setCameFrom(null)
+  }
+
   // A cookbook tapped on the home page: /collections?open=Bouchon%20Bakery
   useEffect(() => {
     const name = new URLSearchParams(window.location.search).get('open')
     if (!name || summariesLoading) return
-    const found = collectionSummaries.filter(c => c.name === name).sort((a, b) => (b.source_type === 'cookbook' ? 1 : 0) - (a.source_type === 'cookbook' ? 1 : 0))[0]
-    if (found) { setActiveCollection(found); loadRecipes() }
+    const found = [otherCookbooks, blogsAndSocial, ...collectionSummaries].find(c => c?.name === name)
+    if (found) { setActiveCollection(found); if (!isPool(found)) loadRecipes() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summariesLoading])
   const forgetOpen = () => { if (window.location.search) window.history.replaceState(window.history.state, '', '/collections') }
@@ -113,6 +147,12 @@ export default function CollectionsPage() {
   } : null
 
   const totalRecipeCount = collectionSummaries.reduce((s, c) => s + c.recipe_count, 0)
+  const byName = (a: CollectionSummary, b: CollectionSummary) => a.name.localeCompare(b.name)
+  const allCookbookSummaries = collectionSummaries.filter(c => c.source_type === 'cookbook').sort(byName)
+  const poolMembers = activeCollection && isPool(activeCollection)
+    ? (activeCollection.name === 'Other Cookbooks' ? pooledCookbookSummaries : pooledWebsiteSummaries).slice().sort(byName)
+    : null
+  const showingPoolList = !!poolMembers && !poolRecipes
   const pooledCookbookSourceNames = pooledCookbookSummaries.map(c => c.name)
   const pooledWebsiteSourceNames = pooledWebsiteSummaries.map(c => c.name)
 
@@ -219,17 +259,17 @@ export default function CollectionsPage() {
         </div>
 
         {/* SEARCH + FILTER — only shown for All Recipes or inside a collection */}
-        {(view === 'all' || !!activeCollection) && (
-          <div style={{ display: 'flex', gap: 10, marginBottom: 20, alignItems: 'center' }}>
+        {(view === 'all' || !!activeCollection) && !showingPoolList && (
+          <div className="coll-search">
             {!smartMode ? (
-              <div style={{ flex: 1, position: 'relative' }}>
+              <div className="coll-search-box" style={{ position: 'relative' }}>
                 <span style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', fontSize: 15, opacity: .4 }}>🔍</span>
                 <input className="input" style={{ paddingLeft: 38 }}
                   placeholder={activeCollection ? 'Search ' + activeCollection.name + '...' : 'Search recipes, ingredients, sources...'}
                   value={search} onChange={e => setSearch(e.target.value)} />
               </div>
             ) : (
-              <div style={{ flex: 1, position: 'relative', display: 'flex', gap: 8 }}>
+              <div className="coll-search-box" style={{ position: 'relative', display: 'flex', gap: 8 }}>
                 <div style={{ flex: 1, position: 'relative' }}>
                   <span style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', fontSize: 14 }}>✨</span>
                   <input className="input" style={{ paddingLeft: 36, borderColor: 'var(--accent)' }}
@@ -244,7 +284,7 @@ export default function CollectionsPage() {
               </div>
             )}
             {!activeCollection && !smartMode && (
-              <select className="input" style={{ width: 'auto' }} value={favoritesOnly ? 'favorites' : sort} onChange={e => {
+              <select className="input coll-sort" aria-label="Sort recipes"  value={favoritesOnly ? 'favorites' : sort} onChange={e => {
                 if (e.target.value === 'favorites') { setFavoritesOnly(true); setSort('recent') }
                 else { setFavoritesOnly(false); setSort(e.target.value) }
               }}>
@@ -261,7 +301,7 @@ export default function CollectionsPage() {
               borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13,
               color: smartMode ? 'var(--accent)' : 'var(--muted)', fontWeight: 500, flexShrink: 0
             }}>✨ Ask Claude</button>
-            <div style={{ position: 'relative' }} ref={filterRef}>
+            <div className="coll-filter" ref={filterRef}>
               <button onClick={() => setFilterOpen(!filterOpen)} style={{
                 display: 'flex', alignItems: 'center', gap: 7, padding: '10px 16px',
                 background: activeFilterCount > 0 ? 'var(--accent-bg)' : 'var(--card)',
@@ -273,7 +313,7 @@ export default function CollectionsPage() {
                 {activeFilterCount > 0 && <span style={{ background: 'var(--accent)', color: '#fff', borderRadius: '50%', width: 18, height: 18, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600 }}>{activeFilterCount}</span>}
               </button>
               {filterOpen && (
-                <div style={{ position: 'absolute', right: 0, top: 'calc(100% + 8px)', width: 320, background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, boxShadow: '0 16px 48px rgba(0,0,0,.12)', zIndex: 100, overflow: 'hidden' }}>
+                <div className="coll-filter-menu" style={{ position: 'absolute', top: 'calc(100% + 8px)', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, boxShadow: '0 16px 48px rgba(0,0,0,.12)', zIndex: 100, overflow: 'hidden' }}>
                   <div style={{ padding: '16px 18px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: 14, fontWeight: 600 }}>Filters</span>
                     {activeFilterCount > 0 && <button onClick={clearFilters} style={{ fontSize: 12, color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>Clear all</button>}
@@ -395,6 +435,24 @@ export default function CollectionsPage() {
                 </div>
               ) : (
                 <>
+                  {/* IPHONE: compact lists, every cookbook by name */}
+                  <div className="phone-only coll-lists">
+                    {allCookbookSummaries.length > 0 && (
+                      <section>
+                        <h2 className="list-group-title">Cookbooks ({allCookbookSummaries.length})</h2>
+                        <CollectionList collections={allCookbookSummaries} cookbooks={cookbooks} onOpen={c => openCollection(c)} />
+                      </section>
+                    )}
+                    {(websiteSummaries.length > 0 || blogsAndSocial) && (
+                      <section>
+                        <h2 className="list-group-title">Websites & Blogs</h2>
+                        <CollectionList collections={[...websiteSummaries.slice().sort(byName), ...(blogsAndSocial ? [blogsAndSocial] : [])]} cookbooks={cookbooks} onOpen={c => openCollection(c)}
+                          note={c => c.name === 'Blogs & Social' ? pooledWebsiteSummaries.length + ' more sources' : null} />
+                      </section>
+                    )}
+                  </div>
+
+                  <div className="desktop-only">
                   {/* COOKBOOKS SHELF */}
                   {cookbookSummaries.length > 0 && (
                     <div style={{ marginBottom: 36 }}>
@@ -434,7 +492,7 @@ export default function CollectionsPage() {
                                   {cols.sort((a, b) => a.name.localeCompare(b.name)).map(col => (
                                     <CookbookCard key={col.name} collection={col}
                                       cookbook={cookbooks.find(c => c.name === col.name)}
-                                      onClick={() => { setActiveCollection(col); setSearch(''); loadRecipes() }}
+                                      onClick={() => openCollection(col)}
                                       onEdit={(e) => { e.stopPropagation(); setEditingCookbook(col.name) }} />
                                   ))}
                                 </div>
@@ -447,7 +505,7 @@ export default function CollectionsPage() {
                           {cookbookSummaries.sort((a, b) => a.name.localeCompare(b.name)).map(col => (
                             <CookbookCard key={col.name} collection={col}
                               cookbook={cookbooks.find(c => c.name === col.name)}
-                              onClick={() => { setActiveCollection(col); setSearch(''); loadRecipes() }}
+                              onClick={() => openCollection(col)}
                               onEdit={(e) => { e.stopPropagation(); setEditingCookbook(col.name) }} />
                           ))}
                         </div>
@@ -463,7 +521,7 @@ export default function CollectionsPage() {
 
                   {otherCookbooks && (
                     <div style={{ marginTop: 20, marginBottom: 20 }}>
-                      <CollectionCard collection={otherCookbooks} onClick={() => { setActiveCollection(otherCookbooks); setSearch(''); loadRecipes() }} />
+                      <CollectionCard collection={otherCookbooks} onClick={() => openCollection(otherCookbooks)} />
                     </div>
                   )}
 
@@ -474,7 +532,7 @@ export default function CollectionsPage() {
                         <span style={{ fontSize: 13, color: 'var(--muted)' }}>{websiteSummaries.length} sources</span>
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 20 }}>
-                        {websiteSummaries.map(col => <CollectionCard key={col.name} collection={col} onClick={() => { setActiveCollection(col); setSearch(''); loadRecipes() }} />)}
+                        {websiteSummaries.map(col => <CollectionCard key={col.name} collection={col} onClick={() => openCollection(col)} />)}
                       </div>
                     </div>
                   )}
@@ -485,9 +543,10 @@ export default function CollectionsPage() {
                         <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700 }}>📱 Blogs & Social</h2>
                         <span style={{ fontSize: 13, color: 'var(--muted)' }}>{pooledWebsiteSummaries.length} sources · {blogsAndSocial.recipe_count} recipes</span>
                       </div>
-                      <CollectionCard collection={blogsAndSocial} onClick={() => { setActiveCollection(blogsAndSocial); setSearch(''); loadRecipes() }} />
+                      <CollectionCard collection={blogsAndSocial} onClick={() => openCollection(blogsAndSocial)} />
                     </div>
                   )}
+                  </div>
                 </>
               )
             )}
@@ -500,16 +559,26 @@ export default function CollectionsPage() {
                   const displayCount = allRecipesLoaded ? activeCollectionRecipes.length : activeCollection.recipe_count
                   const displayMade = allRecipesLoaded ? activeCollectionRecipes.filter(r => r.made).length : activeCollection.made_count
                   return (
-                    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: '20px 24px', marginBottom: 24, display: 'flex', gap: 20, alignItems: 'center' }}>
+                    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: '20px 24px', marginBottom: 24, display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'center' }}>
                       {cb?.cover_url && <img src={cb.cover_url} alt="" style={{ width: 80, height: 100, objectFit: 'cover', borderRadius: 8, flexShrink: 0, boxShadow: '0 4px 12px rgba(0,0,0,.15)' }} />}
-                      <div style={{ flex: 1 }}>
-                        <button onClick={() => { forgetOpen(); setActiveCollection(null); setSearch(''); setView('collections') }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', fontSize: 13, padding: 0, marginBottom: 8, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4 }}>← Back to Collections</button>
+                      <div style={{ flex: '1 1 180px' }}>
+                        <button onClick={closeCollection} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', fontSize: 13, padding: 0, marginBottom: 8, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4 }}>← Back to {cameFrom ? cameFrom.name : 'Collections'}</button>
                         <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, marginBottom: 3 }}>{activeCollection.name}</h2>
                         {cb?.author && <p style={{ fontSize: 13, color: 'var(--muted)', fontStyle: 'italic', marginBottom: 4 }}>{cb.author}</p>}
                         {cb?.pub_year && <p style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 6 }}>{cb.pub_year}</p>}
-                        <p style={{ fontSize: 13, color: 'var(--muted)' }}>{displayCount} recipes · {displayMade} made</p>
+                        <p style={{ fontSize: 13, color: 'var(--muted)' }}>{poolMembers ? poolMembers.length + (activeCollection.name === 'Other Cookbooks' ? ' cookbooks · ' : ' sources · ') : ''}{displayCount} {displayCount === 1 ? 'recipe' : 'recipes'} · {displayMade} made</p>
                       </div>
-                      {activeCollection.source_type === 'cookbook' && (
+                      {poolMembers && (
+                        <button onClick={() => { setPoolRecipes(!poolRecipes); setSearch(''); loadRecipes() }} className="btn btn-ghost btn-sm">
+                          {poolRecipes ? (activeCollection.name === 'Other Cookbooks' ? 'Show Cookbooks' : 'Show Sources') : 'Show All Recipes'}
+                        </button>
+                      )}
+                      {!poolMembers && (
+                        <button onClick={() => moveCollection(activeCollection)} className="btn btn-ghost btn-sm">
+                          {activeCollection.source_type === 'cookbook' ? 'Move to Websites' : 'Move to Cookbooks'}
+                        </button>
+                      )}
+                      {!poolMembers && activeCollection.source_type === 'cookbook' && (
                         <button onClick={() => setEditingCookbook(activeCollection.name)} style={{ background: 'var(--tag)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 12px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', color: 'var(--muted)', flexShrink: 0 }}>✏️ Edit</button>
                       )}
                     </div>
@@ -522,7 +591,9 @@ export default function CollectionsPage() {
                     onSave={(a, cu, py) => saveCookbook(editingCookbook, a, cu, py)} />
                 })()}
 
-                {allRecipesLoading ? (
+                {showingPoolList ? (
+                  <CollectionList collections={poolMembers || []} cookbooks={cookbooks} onOpen={c => openCollection(c, activeCollection)} />
+                ) : allRecipesLoading ? (
                   <div style={{ display: 'flex', justifyContent: 'center', padding: 60 }}><div className="spinner" /></div>
                 ) : allRecipesLoaded ? (
                   filterRecipesWithFilters(activeCollectionRecipes).length === 0 ? (
@@ -543,6 +614,32 @@ export default function CollectionsPage() {
 }
 
 
+// Compact rows: small cover, name, recipe count
+function CollectionList({ collections, cookbooks, onOpen, note }: {
+  collections: CollectionSummary[], cookbooks: Cookbook[],
+  onOpen: (c: CollectionSummary) => void, note?: (c: CollectionSummary) => string | null
+}) {
+  return (
+    <div className="list-group">
+      {collections.map(c => {
+        const cb = c.source_type === 'cookbook' ? cookbooks.find(b => b.name === c.name) : undefined
+        const about = note?.(c) || cb?.author
+        return (
+          <button key={c.name} className="list-row" onClick={() => onOpen(c)}>
+            <HomePicture small images={[cb?.cover_url, c.cover_url, ...c.image_urls]} name={c.name} label={c.name.trim().charAt(0).toUpperCase()} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span className="list-row-title">{c.name}</span>
+              <span className="list-row-sub">{about ? about + ' · ' : ''}{c.recipe_count} {c.recipe_count === 1 ? 'recipe' : 'recipes'}</span>
+            </span>
+            <span className="list-row-chev" aria-hidden="true">›</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+
 function CookbookCard({ collection, cookbook, onClick, onEdit }: {
   collection: CollectionSummary, cookbook?: Cookbook,
   onClick: () => void, onEdit: (e: React.MouseEvent) => void
@@ -554,7 +651,7 @@ function CookbookCard({ collection, cookbook, onClick, onEdit }: {
       onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = 'none'; (e.currentTarget as HTMLDivElement).style.boxShadow = 'none' }}>
       <button onClick={onEdit} style={{ position: 'absolute', top: 8, right: 8, zIndex: 10, background: 'rgba(0,0,0,.45)', color: '#fff', border: 'none', borderRadius: 6, padding: '4px 8px', fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' }}>✏️ Edit</button>
       <div onClick={onClick} style={{ height: 140, background: 'var(--tag)', overflow: 'hidden', position: 'relative' }}>
-        {coverPhoto ? <img src={coverPhoto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', fontSize: 36 }}>📚</div>}
+        {coverPhoto ? <img src={coverPhoto} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', fontSize: 36 }}>📚</div>}
         <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 6, background: 'var(--accent)', opacity: .8 }} />
       </div>
       <div onClick={onClick} style={{ padding: '12px 14px 14px' }}>
@@ -603,7 +700,7 @@ function CollectionCard({ collection, onClick }: { collection: CollectionSummary
             ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40 }}>📚</div>
             : photos.slice(0, 4).map((url, i) => (
               <div key={i} style={{ overflow: 'hidden', gridColumn: photos.length === 1 ? '1/-1' : undefined, gridRow: photos.length === 3 && i === 0 ? '1/3' : undefined }}>
-                <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                <img src={url} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
               </div>
             ))}
         </div>

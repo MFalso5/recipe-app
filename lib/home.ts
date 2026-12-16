@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless'
 import { dbGetMenus, initCookbooksTable, initDb } from './db'
 import { dbGetProjects } from './projects'
+import { getRecentlyAdded } from './recent'
 import { HomeData, RecentRecipe } from './home-types'
 
 const sql = neon(process.env.DATABASE_URL!)
@@ -28,22 +29,22 @@ export async function getHome(): Promise<HomeData> {
   ])
   const [counts, review, opened, added, cookbooks, projects, menus] = await Promise.all([
     sql`SELECT COUNT(*)::int AS recipes,
-          COUNT(DISTINCT (data->>'source', data->>'source_type')) FILTER (WHERE COALESCE(data->>'source', '') <> '')::int AS collections
+          COUNT(DISTINCT data->>'source') FILTER (WHERE COALESCE(data->>'source', '') <> '')::int AS collections
         FROM recipes`,
     sql`SELECT COUNT(*)::int AS n FROM drafts WHERE id LIKE 'shared-%'`,
     // Recipe photo, plus its cookbook's cover to fall back on
     sql`SELECT r.id, r.data->>'title' AS title, r.data->>'source' AS source, r.data->>'image_url' AS image_url,
           COALESCE((SELECT c.data->>'cover_url' FROM cookbooks c WHERE c.data->>'name' = r.data->>'source' AND c.data->>'cover_url' <> '' LIMIT 1), r.data->>'cookbook_cover_url') AS cover_url
         FROM recipe_opens o JOIN recipes r ON r.id = o.recipe_id ORDER BY o.opened_at DESC LIMIT 4`,
-    sql`SELECT r.id, r.data->>'title' AS title, r.data->>'source' AS source, r.data->>'image_url' AS image_url,
-          COALESCE((SELECT c.data->>'cover_url' FROM cookbooks c WHERE c.data->>'name' = r.data->>'source' AND c.data->>'cover_url' <> '' LIMIT 1), r.data->>'cookbook_cover_url') AS cover_url
-        FROM recipes r JOIN (SELECT id FROM recipes ORDER BY created_at DESC LIMIT 4) newest ON newest.id = r.id ORDER BY r.created_at DESC`,
+    getRecentlyAdded(20, 0),
     // The cookbooks with the most recipes. Cover, or else a photo of one of its recipes (as on Collections).
     sql`SELECT b.name, b.recipe_count, COALESCE((SELECT c.data->>'cover_url' FROM cookbooks c WHERE c.data->>'name' = b.name AND c.data->>'cover_url' <> '' LIMIT 1), b.recipe_cover) AS cover_url, b.photo
         FROM (SELECT data->>'source' AS name, COUNT(*)::int AS recipe_count,
                 MAX(NULLIF(data->>'cookbook_cover_url', '')) AS recipe_cover, MIN(NULLIF(data->>'image_url', '')) AS photo
-              FROM recipes WHERE data->>'source_type' = 'cookbook' AND COALESCE(data->>'source', '') <> ''
-              GROUP BY data->>'source' ORDER BY COUNT(*) DESC, 1 LIMIT 5) b
+              FROM recipes WHERE COALESCE(data->>'source', '') <> ''
+              GROUP BY data->>'source'
+              HAVING mode() WITHIN GROUP (ORDER BY COALESCE(NULLIF(data->>'source_type', ''), 'other')) = 'cookbook'
+              ORDER BY COUNT(*) DESC, 1 LIMIT 5) b
         ORDER BY b.recipe_count DESC, b.name`,
     dbGetProjects(),
     dbGetMenus()
@@ -54,7 +55,7 @@ export async function getHome(): Promise<HomeData> {
     collection_count: Number(counts[0].collections),
     review_count: Number(review[0].n),
     opened: toRecent(opened),
-    added: toRecent(added),
+    added: added.recipes,
     cookbooks: cookbooks.map((c: Record<string, unknown>) => ({
       name: String(c.name), recipe_count: Number(c.recipe_count), images: [c.cover_url, c.photo].filter(Boolean) as string[]
     })),

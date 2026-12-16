@@ -1,11 +1,13 @@
 'use client'
 import * as React from 'react'
-import { useEffect, useState, useRef } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Recipe } from '@/lib/types'
 import RecipeCard from '@/components/RecipeCard'
 import RecipeReviewPanel from '@/components/RecipeReviewPanel'
 import Link from 'next/link'
+import ReviewBanner from '@/components/ReviewBanner'
+import { useOnReturn } from '@/lib/use-on-return'
 
 function LinkedRecipePicker({ name, onLink }: { name: string, onLink: (id: string, title: string) => void }) {
   const [open, setOpen] = React.useState(false)
@@ -217,6 +219,14 @@ export default function ImportPage() {
     }
   }
 
+  // Recipes shared from the iPhone or Chrome, waiting on the Batch Import page
+  const [toReview, setToReview] = useState(0)
+  const countToReview = useCallback(() => {
+    fetch('/api/drafts?count=shared').then(r => r.json()).then(d => setToReview(Number(d.count) || 0)).catch(() => {})
+  }, [])
+  useEffect(() => { countToReview() }, [countToReview])
+  useOnReturn(countToReview)
+
   const saveAndView = async () => {
     if (!parsed) return
 
@@ -297,6 +307,8 @@ export default function ImportPage() {
           <Link href="/import/google-docs" className="btn btn-ghost btn-sm">📁 Google Drive</Link>
           <Link href="/" className="btn btn-ghost btn-sm">← Library</Link>
       </div>
+
+      {step === 'import' && toReview > 0 && <div style={{ marginBottom: 24 }}><ReviewBanner count={toReview} /></div>}
 
       <div className="step-bar">
         {(['import','review','card'] as const).map((s, i) => {
